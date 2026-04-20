@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 140" width="120" height="140">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e3a1e"/>
+      <stop offset="100%" stop-color="#060a06"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="rgba(255,255,255,0.06)"/>
+      <stop offset="100%" stop-color="rgba(255,255,255,0)"/>
+    </linearGradient>
+  </defs>
+  <path d="M60 6 L114 22 L114 82 Q114 120 60 136 Q6 120 6 82 L6 22 Z" fill="url(#bg)" stroke="#c3a270" stroke-width="2.5"/>
+  <path d="M60 15 L105 29 L105 82 Q105 112 60 126 Q15 112 15 82 L15 29 Z" fill="url(#shine)" stroke="#8ab45a" stroke-width="0.8" opacity="0.5"/>
+  <text x="60" y="42" text-anchor="middle" font-family="Arial,sans-serif" font-size="7" fill="#c3a270" opacity="0.7" letter-spacing="2">CIA 2026</text>
+  <line x1="25" y1="48" x2="95" y2="48" stroke="#c3a270" stroke-width="0.5" opacity="0.4"/>
+  <text x="60" y="67" text-anchor="middle" font-family="Arial Black,sans-serif" font-size="11" font-weight="900" fill="#c3a270">PUC</text>
+  <text x="60" y="93" text-anchor="middle" font-family="Arial Black,sans-serif" font-size="9" fill="#8ab45a">POÇOS</text>
+  <circle cx="60" cy="115" r="3" fill="#8ab45a" opacity="0.6"/>
+  <line x1="42" y1="115" x2="55" y2="115" stroke="#c3a270" stroke-width="0.5" opacity="0.4"/>
+  <line x1="65" y1="115" x2="78" y2="115" stroke="#c3a270" stroke-width="0.5" opacity="0.4"/>
+</svg>

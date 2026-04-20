@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>CIA 2026 — Seed de Equipes</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;600&family=Share+Tech+Mono&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --gold:#d7c69d;--gold-bright:#f0e0bb;--gold-dark:#c3a270;
+  --green:#5fb446;--green-dim:#3a6a2e;
+  --bg:#060a06;--bg2:#0d140d;--bg3:#141e14;
+  --border:rgba(195,162,112,0.18);--border-green:rgba(95,180,70,0.2);
+  --text:#e8e8e8;--text-dim:#9a9a9a;--text-faint:#5a5a5a;
+}
+body{background:var(--bg);color:var(--text);font-family:'Rajdhani',sans-serif;min-height:100vh;padding:0 0 80px}
+
+.header{
+  background:linear-gradient(135deg,#0d1a0d 0%,#101e0d 50%,#0a1208 100%);
+  border-bottom:1px solid var(--border);
+  padding:24px 32px;
+  display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;
+}
+.logo{font-family:'Orbitron',sans-serif;font-weight:900;font-size:26px;
+  background:linear-gradient(135deg,#d7c69d,#c3a270,#f9ecd2,#a68961);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:3px}
+.header-sub{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text-faint);letter-spacing:2px;margin-top:3px}
+
+.stats{display:flex;gap:14px;flex-wrap:wrap}
+.stat{text-align:center;padding:8px 16px;background:rgba(95,180,70,0.06);border:1px solid var(--border-green);border-radius:6px}
+.stat-num{font-family:'Orbitron',sans-serif;font-weight:700;font-size:18px;color:var(--green)}
+.stat-lbl{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--text-faint);letter-spacing:1.5px;margin-top:2px}
+
+.action-bar{
+  padding:16px 32px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  background:var(--bg2);border-bottom:1px solid var(--border);
+  position:sticky;top:0;z-index:50;
+}
+.btn{padding:9px 20px;border:none;border-radius:5px;cursor:pointer;
+  font-family:'Orbitron',sans-serif;font-weight:700;font-size:10px;letter-spacing:1px;transition:all 0.18s}
+.btn-gold{background:linear-gradient(135deg,#c3a270,#d7c69d,#a68961);color:#0a0f0a}
+.btn-gold:hover{filter:brightness(1.12);transform:translateY(-1px);box-shadow:0 4px 14px rgba(195,162,112,0.3)}
+.btn-green{background:linear-gradient(135deg,#3d8030,#5fb446);color:#fff}
+.btn-green:hover{filter:brightness(1.1);transform:translateY(-1px)}
+.btn-ghost{background:transparent;border:1px solid var(--border);color:var(--text-dim)}
+.btn-ghost:hover{border-color:var(--gold-dark);color:var(--gold)}
+.btn:disabled{opacity:0.4;cursor:not-allowed;transform:none!important}
+
+.status-msg{font-family:'Share Tech Mono',monospace;font-size:11px;padding:8px 14px;border-radius:4px;display:none}
+.status-msg.show{display:block}
+.status-ok{background:rgba(95,180,70,0.12);border:1px solid rgba(95,180,70,0.3);color:var(--green)}
+
+.progress-bar{height:2px;background:var(--border-green);border-radius:2px;overflow:hidden;margin-left:8px;flex:1;max-width:200px;display:none}
+.progress-bar.show{display:block}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--green-dim),var(--green));width:0%;transition:width 0.2s}
+
+.note{margin:16px 32px 0;padding:12px 16px;background:rgba(215,198,157,0.05);border:1px solid rgba(215,198,157,0.12);border-radius:6px;font-size:13px;color:var(--text-dim);line-height:1.6}
+.note strong{color:var(--gold-dark)}
+.note code{background:rgba(255,255,255,0.06);border-radius:3px;padding:1px 6px;font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--gold)}
+
+/* TABS */
+.tabs{display:flex;gap:0;padding:0 32px;margin-top:20px;border-bottom:1px solid var(--border)}
+.tab{padding:10px 24px;font-family:'Orbitron',sans-serif;font-size:10px;font-weight:700;letter-spacing:1.5px;
+  cursor:pointer;color:var(--text-faint);border-bottom:2px solid transparent;transition:all 0.15s;background:none;border-top:none;border-left:none;border-right:none}
+.tab.active{color:var(--gold);border-bottom-color:var(--gold-dark)}
+.tab:hover:not(.active){color:var(--text-dim);border-bottom-color:var(--border)}
+.tab-panel{display:none;padding:20px 32px}
+.tab-panel.active{display:block}
+
+/* SECTION TITLE */
+.section-title{font-family:'Orbitron',sans-serif;font-weight:700;font-size:11px;letter-spacing:2px;
+  padding:8px 0;margin-bottom:14px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:10px}
+.div-badge{padding:3px 10px;border-radius:3px;font-size:9px;letter-spacing:1.5px}
+.badge-primeira{background:rgba(215,198,157,0.12);color:var(--gold-dark);border:1px solid rgba(215,198,157,0.2)}
+.badge-segunda{background:rgba(95,180,70,0.1);color:var(--green);border:1px solid rgba(95,180,70,0.2)}
+
+/* CONF COLORS */
+.badge-allura    {background:rgba(98,161,114,0.15);color:#7dba92;border:1px solid rgba(98,161,114,0.3)}
+.badge-kazura    {background:rgba(95,180,70,0.1); color:#7ac860;border:1px solid rgba(95,180,70,0.25)}
+.badge-cybercity {background:rgba(90,158,196,0.15);color:#7bbde0;border:1px solid rgba(90,158,196,0.3)}
+.badge-espetaculo{background:rgba(212,129,58,0.15);color:#e8a060;border:1px solid rgba(212,129,58,0.3)}
+.badge-eldorado  {background:rgba(195,162,112,0.15);color:#d9b87a;border:1px solid rgba(195,162,112,0.3)}
+.badge-athempura {background:rgba(138,90,180,0.15);color:#b07ad0;border:1px solid rgba(138,90,180,0.3)}
+.badge-urah      {background:rgba(74,144,56,0.15);color:#6bbf58;border:1px solid rgba(74,144,56,0.3)}
+.badge-ranach    {background:rgba(202,95,52,0.15);color:#e07848;border:1px solid rgba(202,95,52,0.3)}
+
+/* 2-COL LAYOUT */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+@media(max-width:860px){.grid-2{grid-template-columns:1fr}}
+
+/* CONF GRID */
+.conf-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+@media(max-width:1100px){.conf-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:600px){.conf-grid{grid-template-columns:1fr}}
+.conf-block{}
+.conf-header{font-family:'Orbitron',sans-serif;font-weight:700;font-size:11px;letter-spacing:2px;
+  padding:7px 10px;margin-bottom:10px;border-radius:4px;display:flex;align-items:center;gap:8px}
+
+/* TEAM CARDS */
+.teams-grid{display:grid;gap:6px}
+.team-card{
+  display:flex;align-items:center;gap:12px;padding:8px 12px;
+  background:var(--bg2);border:1px solid var(--border);border-radius:5px;
+  transition:all 0.15s;position:relative;overflow:hidden;
+}
+.team-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--border-green);transition:background 0.15s}
+.team-card.seeded::before{background:var(--green)}
+.team-card:hover{border-color:rgba(215,198,157,0.22);background:#101a10}
+
+.team-logo{width:38px;height:38px;border-radius:50%;overflow:hidden;flex-shrink:0;
+  border:1px solid var(--border);background:var(--bg3);
+  display:flex;align-items:center;justify-content:center}
+.team-logo img{width:100%;height:100%;object-fit:cover}
+.team-logo .no-img{font-size:16px;opacity:0.4}
+
+.team-info{flex:1;min-width:0}
+.team-name{font-family:'Orbitron',sans-serif;font-weight:700;font-size:9px;letter-spacing:0.8px;
+  color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.team-path{font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--text-faint);margin-top:1px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.team-status{font-size:8px;margin-top:2px;font-family:'Share Tech Mono',monospace;letter-spacing:1px}
+.team-status.ok{color:var(--green)}
+.team-status.pending{color:var(--text-faint)}
+
+.upload-btn{flex-shrink:0;padding:4px 8px;background:transparent;border:1px solid var(--border);
+  border-radius:3px;font-size:10px;cursor:pointer;transition:all 0.15s;color:var(--text-faint)}
+.upload-btn:hover{border-color:var(--gold-dark);color:var(--gold)}
+.upload-input{display:none}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <div class="logo">CIA 2026</div>
+    <div class="header-sub">◆ SISTEMA ESPORTIVO — SEED DE EQUIPES</div>
+  </div>
+  <div class="stats">
+    <div class="stat"><div class="stat-num">92</div><div class="stat-lbl">TOTAL</div></div>
+    <div class="stat"><div class="stat-num">32</div><div class="stat-lbl">DIVISÕES</div></div>
+    <div class="stat"><div class="stat-num">60</div><div class="stat-lbl">CONFERÊNCIAS</div></div>
+  </div>
+</div>
+
+<div class="action-bar">
+  <button class="btn btn-gold" onclick="seedAll()" id="seedBtn">⚡ Cadastrar Todas (92)</button>
+  <button class="btn btn-ghost" onclick="clearAll()">↺ Limpar Dados</button>
+  <button class="btn btn-green" onclick="openApp()">→ Abrir App</button>
+  <div class="progress-bar" id="progressBar"><div class="progress-fill" id="progressFill"></div></div>
+  <div class="status-msg" id="statusMsg"></div>
+</div>
+
+<div class="note">
+  <strong>Brasões:</strong> coloque <code>brasao.png</code> em cada pasta (ex: <code>/brasoes/conferencias/allura/touro-puc/brasao.png</code>).
+  Use o botão 📷 para upload direto. Após adicionar arquivos na pasta, rode: <code>cp -R ~/Downloads/CIA2026/brasoes/. /tmp/cia2026/brasoes/</code>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('divisoes',this)">DIVISÕES (32)</button>
+  <button class="tab" onclick="switchTab('conferencias',this)">CONFERÊNCIAS (60)</button>
+</div>
+
+<!-- DIVISÕES TAB -->
+<div class="tab-panel active" id="tab-divisoes">
+  <div class="grid-2">
+    <div>
+      <div class="section-title"><span class="div-badge badge-primeira">1ª DIV</span>PRIMEIRA DIVISÃO</div>
+      <div class="teams-grid" id="grid-primeira"></div>
+    </div>
+    <div>
+      <div class="section-title"><span class="div-badge badge-segunda">2ª DIV</span>SEGUNDA DIVISÃO</div>
+      <div class="teams-grid" id="grid-segunda"></div>
+    </div>
+  </div>
+</div>
+
+<!-- CONFERÊNCIAS TAB -->
+<div class="tab-panel" id="tab-conferencias">
+  <div class="conf-grid" id="conf-grid"></div>
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────
+const TEAMS = {
+  primeira: [
+    {id:'p-engenharia-ufu',  name:'ENGENHARIA UFU',  slug:'engenharia-ufu'},
+    {id:'p-medicina-ufmg',   name:'MEDICINA UFMG',   slug:'medicina-ufmg'},
+    {id:'p-eng-ufmg',        name:'ENG UFMG',        slug:'eng-ufmg'},
+    {id:'p-med-uftm',        name:'MED UFTM',        slug:'med-uftm'},
+    {id:'p-med-ufu',         name:'MED UFU',         slug:'med-ufu'},
+    {id:'p-monetaria-ufu',   name:'MONETÁRIA UFU',   slug:'monetaria-ufu'},
+    {id:'p-med-uniube',      name:'MED UNIUBE',      slug:'med-uniube'},
+    {id:'p-educa-uniube',    name:'EDUCA UNIUBE',    slug:'educa-uniube'},
+    {id:'p-direito-ufu',     name:'DIREITO UFU',     slug:'direito-ufu'},
+    {id:'p-humanas-ufu',     name:'HUMANAS UFU',     slug:'humanas-ufu'},
+    {id:'p-unifei',          name:'UNIFEI',          slug:'unifei'},
+    {id:'p-ita',             name:'ITA',             slug:'ita'},
+    {id:'p-eng-uftm',        name:'ENG UFTM',        slug:'eng-uftm'},
+    {id:'p-eeffto-ufmg',     name:'EEFFTO UFMG',     slug:'eeffto-ufmg'},
+    {id:'p-gloriosa-uftm',   name:'GLORIOSA UFTM',   slug:'gloriosa-uftm'},
+    {id:'p-saude-e-esporte', name:'SAÚDE E ESPORTE', slug:'saude-e-esporte'},
+  ],
+  segunda: [
+    {id:'s-brutus-ufsj',     name:'BRUTUS UFSJ',     slug:'brutus-ufsj'},
+    {id:'s-unicamp-limeira', name:'UNICAMP LIMEIRA',  slug:'unicamp-limeira'},
+    {id:'s-agrarias-ufu',    name:'AGRÁRIAS UFU',    slug:'agrarias-ufu'},
+    {id:'s-direito-ufmg',    name:'DIREITO UFMG',    slug:'direito-ufmg'},
+    {id:'s-launaerp',        name:'LAUNAERP',        slug:'launaerp'},
+    {id:'s-laucb',           name:'LAUCB',           slug:'laucb'},
+    {id:'s-med-unifenas',    name:'MED UNIFENAS',    slug:'med-unifenas'},
+    {id:'s-eng-puc',         name:'ENG PUC',         slug:'eng-puc'},
+    {id:'s-direito-usp',     name:'DIREITO USP',     slug:'direito-usp'},
+    {id:'s-caap-ufabc',      name:'CAAP UFABC',      slug:'caap-ufabc'},
+    {id:'s-unifran',         name:'UNIFRAN',         slug:'unifran'},
+    {id:'s-uemg-frutal',     name:'UEMG FRUTAL',     slug:'uemg-frutal'},
+    {id:'s-faefi-ufu',       name:'FAEFI UFU',       slug:'faefi-ufu'},
+    {id:'s-lau-unipam',      name:'LAU UNIPAM',      slug:'lau-unipam'},
+    {id:'s-direito-puc',     name:'DIREITO PUC',     slug:'direito-puc'},
+    {id:'s-face-ufmg',       name:'FACE UFMG',       slug:'face-ufmg'},
+  ],
+};
+
+const CONFS = {
+  allura: {
+    label:'ALLURA', badge:'allura',
+    teams:[
+      {id:'al-touro-puc',      name:'TOURO PUC',      slug:'touro-puc'},
+      {id:'al-fafich-ufmg',    name:'FAFICH UFMG',    slug:'fafich-ufmg'},
+      {id:'al-fzea',           name:'FZEA',           slug:'fzea'},
+      {id:'al-guaxinim',       name:'GUAXINIM',       slug:'guaxinim'},
+      {id:'al-ursao',          name:'URSÃO',          slug:'ursao'},
+      {id:'al-visionaria',     name:'VISIONÁRIA',     slug:'visionaria'},
+      {id:'al-ecad',           name:'ECAD',           slug:'ecad'},
+    ]
+  },
+  kazura: {
+    label:'KAZURA', badge:'kazura',
+    teams:[
+      {id:'ka-unifesp',        name:'UNIFESP',        slug:'unifesp'},
+      {id:'ka-lau-ufla',       name:'LAU UFLA',       slug:'lau-ufla'},
+      {id:'ka-original-ufv',   name:'ORIGINAL UFV',   slug:'original-ufv'},
+      {id:'ka-tenebrosa',      name:'TENEBROSA',      slug:'tenebrosa'},
+      {id:'ka-laufmt',         name:'LAUFMT',         slug:'laufmt'},
+      {id:'ka-unoeste',        name:'UNOESTE',        slug:'unoeste'},
+      {id:'ka-barao-de-maua',  name:'BARÃO DE MAUÁ', slug:'barao-de-maua'},
+    ]
+  },
+  cybercity: {
+    label:'CYBERCITY', badge:'cybercity',
+    teams:[
+      {id:'cy-direito-puc',    name:'DIREITO PUC',    slug:'direito-puc'},
+      {id:'cy-med-puc',        name:'MED PUC',        slug:'med-puc'},
+      {id:'cy-economia-unicamp',name:'ECONOMIA UNICAMP',slug:'economia-unicamp'},
+      {id:'cy-direito-fdf',    name:'DIREITO FDF',    slug:'direito-fdf'},
+      {id:'cy-med-facef',      name:'MED FACEF',      slug:'med-facef'},
+      {id:'cy-fisio-puccamp',  name:'FISIO PUCCAMP',  slug:'fisio-puccamp'},
+      {id:'cy-direito-unb',    name:'DIREITO UNB',    slug:'direito-unb'},
+      {id:'cy-psico-puccamp',  name:'PSICO PUCCAMP',  slug:'psico-puccamp'},
+    ]
+  },
+  espetaculo: {
+    label:'ESPETÁCULO', badge:'espetaculo',
+    teams:[
+      {id:'es-faceca',         name:'FACECA',         slug:'faceca'},
+      {id:'es-filus',          name:'FILUS',          slug:'filus'},
+      {id:'es-fea-usp',        name:'FEA USP',        slug:'fea-usp'},
+      {id:'es-xarada-ufla',    name:'XARADA UFLA',    slug:'xarada-ufla'},
+      {id:'es-xv-de-setembro', name:'XV DE SETEMBRO', slug:'xv-de-setembro'},
+      {id:'es-vikings',        name:'VIKINGS',        slug:'vikings'},
+      {id:'es-if-sul-de-minas',name:'IF SUL DE MINAS',slug:'if-sul-de-minas'},
+      {id:'es-x-de-outubro',   name:'X DE OUTUBRO',   slug:'x-de-outubro'},
+    ]
+  },
+  eldorado: {
+    label:'ELDORADO', badge:'eldorado',
+    teams:[
+      {id:'el-araras',         name:'ARARAS',         slug:'araras'},
+      {id:'el-leapuc',         name:'LEAPUC',         slug:'leapuc'},
+      {id:'el-facens',         name:'FACENS',         slug:'facens'},
+      {id:'el-puc-pocos',      name:'PUC POÇOS',      slug:'puc-pocos'},
+      {id:'el-vira-lata-ufv',  name:'VIRA LATA UFV',  slug:'vira-lata-ufv'},
+      {id:'el-lobo-da-serra',  name:'LOBO DA SERRA',  slug:'lobo-da-serra'},
+      {id:'el-unesp-sjc',      name:'UNESP SJC',      slug:'unesp-sjc'},
+      {id:'el-liga-marrenta',  name:'LIGA MARRENTA',  slug:'liga-marrenta'},
+    ]
+  },
+  athempura: {
+    label:'ATHEMPURA', badge:'athempura',
+    teams:[
+      {id:'at-face-ufmg',      name:'FACE UFMG',      slug:'face-ufmg'},
+      {id:'at-lep',            name:'LEP',            slug:'lep'},
+      {id:'at-maquinada-unb',  name:'MAQUINADA UNB',  slug:'maquinada-unb'},
+      {id:'at-liga-mack',      name:'LIGA MACK',      slug:'liga-mack'},
+      {id:'at-ajac-puc',       name:'AJAC PUC',       slug:'ajac-puc'},
+      {id:'at-liga-cem',       name:'LIGA CEM',       slug:'liga-cem'},
+      {id:'at-mandic',         name:'MANDIC',         slug:'mandic'},
+      {id:'at-laauufj-raivosa',name:'LAAUUFJ RAIVOSA',slug:'laauufj-raivosa'},
+    ]
+  },
+  urah: {
+    label:'URAH', badge:'urah',
+    teams:[
+      {id:'ur-artes-ufu',      name:'ARTES UFU',         slug:'artes-ufu'},
+      {id:'ur-exatas-ufu',     name:'EXATAS UFU',        slug:'exatas-ufu'},
+      {id:'ur-direito-uniube', name:'DIREITO UNIUBE',    slug:'direito-uniube'},
+      {id:'ur-odonto-ufu',     name:'ODONTO UFU',        slug:'odonto-ufu'},
+      {id:'ur-demolidora',     name:'DEMOLIDORA UNIUBE', slug:'demolidora-uniube'},
+      {id:'ur-zebuzera',       name:'ZEBUZERA',          slug:'zebuzera'},
+      {id:'ur-odonto-uniube',  name:'ODONTO UNIUBE',     slug:'odonto-uniube'},
+    ]
+  },
+  ranach: {
+    label:'RANACH', badge:'ranach',
+    teams:[
+      {id:'ra-comp-ufu',       name:'COMP UFU',       slug:'comp-ufu'},
+      {id:'ra-aplicada-ufu',   name:'APLICADA UFU',   slug:'aplicada-ufu'},
+      {id:'ra-fisio-uniube',   name:'FISIO UNIUBE',   slug:'fisio-uniube'},
+      {id:'ra-biologicas',     name:'BIOLÓGICAS',     slug:'biologicas'},
+      {id:'ra-iftm',           name:'IFTM',           slug:'iftm'},
+      {id:'ra-bioexatas',      name:'BIOEXATAS',      slug:'bioexatas'},
+      {id:'ra-miasma',         name:'MIASMA',         slug:'miasma'},
+    ]
+  },
+};
+
+// ── SPORTS DATA (from Excel: mapa de inscrição todas as divisões) ──────────
+const SPORTS_DATA = {
+  'al-ecad':           [{"sportId":"FUT7","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  'al-fafich-ufmg':    [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUT7","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  'al-fzea':           [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUT7","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  'al-guaxinim':       [{"sportId":"BASQUETE","categories":["Masculino"]},{"sportId":"FUT7","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  'al-touro-puc':      [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUT7","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  'al-ursao':          [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUT7","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  'al-visionaria':     [{"sportId":"FUTSAL","categories":["Masculino"]},{"sportId":"VOLEI","categories":["Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  'at-ajac-puc':       [{"sportId":"FUT7","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  'at-laauufj-raivosa':[{"sportId":"BASQUETE","categories":["Masculino"]},{"sportId":"FUT7","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Masculino"]}],
+  'at-lep':            [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUT7","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  'at-liga-cem':       [{"sportId":"BASQUETE","categories":["Masculino"]},{"sportId":"FUT7","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  'at-maquinada-unb':  [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUT7","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  'cy-direito-fdf':    [{"sportId":"BASQUETE","categories":["Masculino"]},{"sportId":"FUT7","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Masculino"]}],
+  'cy-direito-unb':    [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUT7","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Masculino"]}],
+  'cy-economia-unicamp':[{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUT7","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  'cy-med-facef':      [{"sportId":"FUT7","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Masculino"]}],
+  'cy-med-puc':        [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUT7","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  'cy-psico-puccamp':  [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUT7","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  'el-araras':         [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUT7","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  'el-leapuc':         [{"sportId":"BASQUETE","categories":["Masculino"]},{"sportId":"FUT7","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  'el-lobo-da-serra':  [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]}],
+  'el-puc-pocos':      [{"sportId":"BASQUETE","categories":["Feminino"]},{"sportId":"FUT7","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  'el-vira-lata-ufv':  [{"sportId":"FUTSAL","categories":["Masculino"]},{"sportId":"HANDEBOL","categories":["Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Masculino"]}],
+  'es-faceca':         [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUT7","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  'es-fea-usp':        [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUT7","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  'es-filus':          [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUT7","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  'es-if-sul-de-minas':[{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino"]},{"sportId":"PETECA","categories":["Feminino"]}],
+  'es-vikings':        [{"sportId":"BASQUETE","categories":["Masculino"]},{"sportId":"FUT7","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Masculino"]}],
+  'es-x-de-outubro':   [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUT7","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  'es-xarada-ufla':    [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUT7","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  'es-xv-de-setembro': [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUT7","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  'ka-lau-ufla':       [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUT7","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  'ka-laufmt':         [{"sportId":"BASQUETE","categories":["Masculino"]},{"sportId":"HANDEBOL","categories":["Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]}],
+  'ka-original-ufv':   [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUT7","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  'ka-tenebrosa':      [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUT7","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  'ka-unifesp':        [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUT7","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  'ka-unoeste':        [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUT7","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]}],
+  'p-direito-ufu':     [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUTEBOL","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  'p-educa-uniube':    [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUTEBOL","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  'p-eeffto-ufmg':     [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUTEBOL","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  'p-eng-ufmg':        [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUTEBOL","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  'p-eng-uftm':        [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUTEBOL","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  'p-engenharia-ufu':  [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUTEBOL","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  'p-gloriosa-uftm':   [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUTEBOL","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  'p-humanas-ufu':     [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUTEBOL","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  'p-ita':             [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUTEBOL","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  'p-med-uftm':        [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUTEBOL","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  'p-med-ufu':         [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUTEBOL","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  'p-med-uniube':      [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUTEBOL","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  'p-medicina-ufmg':   [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUTEBOL","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  'p-monetaria-ufu':   [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUTEBOL","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  'p-saude-e-esporte': [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUTEBOL","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  'p-unifei':          [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUTEBOL","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  'ra-aplicada-ufu':   [{"sportId":"VOLEI","categories":["Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  'ra-bioexatas':      [{"sportId":"BASQUETE","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  'ra-biologicas':     [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  'ra-comp-ufu':       [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUT7","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  'ra-fisio-uniube':   [{"sportId":"FUT7","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  'ra-iftm':           [{"sportId":"BASQUETE","categories":["Masculino"]},{"sportId":"FUT7","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Masculino"]},{"sportId":"VOLEI","categories":["Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Masculino"]}],
+  'ra-miasma':         [{"sportId":"FUT7","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  's-agrarias-ufu':    [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUTEBOL","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  's-brutus-ufsj':     [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUTEBOL","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  's-caap-ufabc':      [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUTEBOL","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  's-direito-puc':     [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUTEBOL","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  's-direito-ufmg':    [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUTEBOL","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  's-direito-usp':     [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUTEBOL","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  's-eng-puc':         [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUTEBOL","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  's-face-ufmg':       [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUTEBOL","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  's-faefi-ufu':       [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUTEBOL","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  's-lau-unipam':      [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUTEBOL","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  's-laucb':           [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUTEBOL","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Masculino"]}],
+  's-launaerp':        [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUTEBOL","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  's-med-unifenas':    [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUTEBOL","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  's-uemg-frutal':     [{"sportId":"BASQUETE","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Masculino"]},{"sportId":"HANDEBOL","categories":["Masculino"]},{"sportId":"VOLEI","categories":["Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  's-unicamp-limeira': [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUTEBOL","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  's-unifran':         [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUTEBOL","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  'ur-artes-ufu':      [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  'ur-direito-uniube': [{"sportId":"BASQUETE","categories":["Feminino","Masculino"]},{"sportId":"FUT7","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino","Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  'ur-odonto-ufu':     [{"sportId":"BASQUETE","categories":["Feminino"]},{"sportId":"FUT7","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  'ur-odonto-uniube':  [{"sportId":"FUT7","categories":["Masculino"]},{"sportId":"FUTSAL","categories":["Masculino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+  'ur-zebuzera':       [{"sportId":"FUTSAL","categories":["Feminino","Masculino"]},{"sportId":"HANDEBOL","categories":["Feminino"]},{"sportId":"VOLEI","categories":["Feminino","Masculino"]},{"sportId":"VOLEI_PRAIA","categories":["Feminino","Masculino"]},{"sportId":"PETECA","categories":["Feminino","Masculino"]}],
+};
+
+// ── BUILD OBJECTS ──────────────────────────────────────────────────────────
+function buildDiv(t, div) {
+  return {
+    id: t.id, name: t.name,
+    logo: `/brasoes/${div}/${t.slug}/brasao.png`,
+    division: div === 'primeira' ? 'Primeira Divisão' : 'Segunda Divisão',
+    conference: '', sports: SPORTS_DATA[t.id] || [], createdAt: new Date().toISOString()
+  };
+}
+function buildConf(t, confKey) {
+  const conf = CONFS[confKey];
+  return {
+    id: t.id, name: t.name,
+    logo: `/brasoes/conferencias/${confKey}/${t.slug}/brasao.png`,
+    division: conf.label, conference: conf.label,
+    sports: SPORTS_DATA[t.id] || [], createdAt: new Date().toISOString()
+  };
+}
+
+// ── LOGO IMG HTML ──────────────────────────────────────────────────────────
+function logoImg(src, name) {
+  // Try PNG → fallback to SVG → fallback to emoji
+  const svgSrc = src.replace('.png', '.svg');
+  return `<img src="${src}" alt="${name}"
+    onerror="if(this.src!=='${svgSrc}'){this.src='${svgSrc}'}else{this.style.display='none';this.nextElementSibling.style.display='block'}"
+  /><span class="no-img" style="display:none">🛡️</span>`;
+}
+
+// ── RENDER ─────────────────────────────────────────────────────────────────
+function renderAll() {
+  const seeded = getSeededIds();
+
+  // Divisões
+  ['primeira','segunda'].forEach(div => {
+    const grid = document.getElementById(`grid-${div}`);
+    grid.innerHTML = '';
+    TEAMS[div].forEach(t => {
+      const logoSrc = `/brasoes/${div}/${t.slug}/brasao.png`;
+      grid.appendChild(makeCard(t.id, t.name, logoSrc, seeded,
+        `conf-${div}-${t.id}`, `/brasoes/${div}/${t.slug}/brasao.png`,
+        (id, dataUrl) => updateLogo(id, dataUrl)));
+    });
+  });
+
+  // Conferências
+  const confGrid = document.getElementById('conf-grid');
+  confGrid.innerHTML = '';
+  Object.entries(CONFS).forEach(([key, conf]) => {
+    const block = document.createElement('div');
+    block.className = 'conf-block';
+    block.innerHTML = `<div class="conf-header">
+      <span class="div-badge badge-${conf.badge}">${conf.label}</span>
+      <span style="font-size:9px;color:var(--text-faint);font-family:'Share Tech Mono',monospace">${conf.teams.length} equipes</span>
+    </div>
+    <div class="teams-grid" id="grid-${key}"></div>`;
+    confGrid.appendChild(block);
+
+    const grid = document.getElementById(`grid-${key}`);
+    conf.teams.forEach(t => {
+      const logoSrc = `/brasoes/conferencias/${key}/${t.slug}/brasao.png`;
+      grid.appendChild(makeCard(t.id, t.name, logoSrc, seeded,
+        `conf-${key}-${t.id}`, logoSrc,
+        (id, dataUrl) => updateLogo(id, dataUrl)));
+    });
+  });
+}
+
+function makeCard(id, name, logoSrc, seeded, inputId, path, onUpload) {
+  const isSeeded = seeded.has(id);
+  const card = document.createElement('div');
+  card.className = `team-card${isSeeded?' seeded':''}`;
+  card.id = `card-${id}`;
+  const svgSrc = logoSrc.replace('.png', '.svg');
+  card.innerHTML = `
+    <div class="team-logo" id="logo-${id}">
+      <img src="${logoSrc}" alt="${name}"
+        onerror="if(this.src!=='${svgSrc}'){this.src='${svgSrc}'}else{this.style.display='none';this.nextElementSibling&&(this.nextElementSibling.style.display='block')}"/>
+      <span class="no-img" style="display:none">🛡️</span>
+    </div>
+    <div class="team-info">
+      <div class="team-name">${name}</div>
+      <div class="team-path">${path}</div>
+      <div class="team-status ${isSeeded?'ok':'pending'}" id="status-${id}">
+        ${isSeeded ? '✓ CADASTRADA' : '— aguardando seed'}
+      </div>
+    </div>
+    <label class="upload-btn" title="Trocar brasão">📷
+      <input class="upload-input" type="file" accept="image/*"
+        onchange="handleUpload(event,'${id}')"/>
+    </label>`;
+  return card;
+}
+
+// ── SEED ALL ───────────────────────────────────────────────────────────────
+async function seedAll() {
+  const btn = document.getElementById('seedBtn');
+  btn.disabled = true; btn.textContent = '⏳ Cadastrando...';
+  document.getElementById('progressBar').classList.add('show');
+  const fill = document.getElementById('progressFill');
+
+  const allTeams = [
+    ...TEAMS.primeira.map(t => buildDiv(t, 'primeira')),
+    ...TEAMS.segunda.map(t => buildDiv(t, 'segunda')),
+    ...Object.entries(CONFS).flatMap(([key, conf]) => conf.teams.map(t => buildConf(t, key))),
+  ];
+
+  const existing = JSON.parse(localStorage.getItem('cia2026_v2_teams') || '[]');
+  const existingMap = {};
+  existing.forEach(t => existingMap[t.id] = t);
+
+  const merged = allTeams.map((t, i) => {
+    fill.style.width = ((i+1)/allTeams.length*100) + '%';
+    // Preserve custom uploaded logo
+    if (existingMap[t.id]?.logo && existingMap[t.id].logo.startsWith('data:')) {
+      return {...t, logo: existingMap[t.id].logo};
+    }
+    return t;
+  });
+  existing.forEach(t => { if (!merged.find(m => m.id === t.id)) merged.push(t); });
+
+  localStorage.setItem('cia2026_v2_teams', JSON.stringify(merged));
+  await new Promise(r => setTimeout(r, 300));
+  fill.style.width = '100%';
+
+  btn.textContent = '✓ Concluído!';
+  btn.style.background = 'linear-gradient(135deg,#3d8030,#5fb446)';
+  btn.style.color = '#fff';
+  showStatus(`✅ ${merged.length} equipes cadastradas. Conferências e modalidades podem ser editadas no app.`, 'ok');
+
+  setTimeout(() => {
+    btn.disabled = false; btn.textContent = '⚡ Cadastrar Todas (92)';
+    btn.style.background = ''; btn.style.color = '';
+    document.getElementById('progressBar').classList.remove('show');
+    fill.style.width = '0%';
+  }, 2500);
+
+  renderAll();
+}
+
+// ── UPLOAD ─────────────────────────────────────────────────────────────────
+function handleUpload(evt, teamId) {
+  const file = evt.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const dataUrl = e.target.result;
+    const teams = JSON.parse(localStorage.getItem('cia2026_v2_teams') || '[]');
+    const idx = teams.findIndex(t => t.id === teamId);
+    if (idx !== -1) teams[idx].logo = dataUrl;
+    localStorage.setItem('cia2026_v2_teams', JSON.stringify(teams));
+    const logoEl = document.getElementById(`logo-${teamId}`);
+    if (logoEl) logoEl.innerHTML = `<img src="${dataUrl}" style="width:100%;height:100%;object-fit:cover"/>`;
+    showStatus(`✅ Brasão atualizado: ${teamId}`, 'ok');
+  };
+  reader.readAsDataURL(file);
+}
+
+// ── HELPERS ────────────────────────────────────────────────────────────────
+function updateLogo(id, dataUrl) {}
+function getSeededIds() {
+  return new Set(JSON.parse(localStorage.getItem('cia2026_v2_teams') || '[]').map(t => t.id));
+}
+function clearAll() {
+  if (!confirm('Limpar TODOS os dados? (equipes + chaves)')) return;
+  localStorage.removeItem('cia2026_v2_teams');
+  localStorage.removeItem('cia2026_v2_brackets');
+  showStatus('↺ Dados limpos.', 'ok'); renderAll();
+}
+function showStatus(msg, type) {
+  const el = document.getElementById('statusMsg');
+  el.textContent = msg; el.className = `status-msg show status-${type}`;
+  setTimeout(() => el.classList.remove('show'), 6000);
+}
+function openApp() { window.location.href = '/'; }
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-'+name).classList.add('active');
+}
+
+renderAll();
+</script>
+</body>
+</html>

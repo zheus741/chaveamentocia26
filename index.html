@@ -1,0 +1,1521 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CIA 2026 — Sistema de Chaveamentos</title>
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="https://unpkg.com/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Rajdhani:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --gold-light:#f9ecd2;--gold:#d7c69d;--gold-mid:#c3a270;--gold-dark:#a68961;--gold-deep:#85613e;
+  --green-bright:#5fb446;--green-mid:#518d4b;--green-dark:#396c34;--green-deep:#2a4f26;--green-light:#9dc07c;
+  --metal-light:#f3f3f3;--metal:#9f9f9f;--metal-mid:#676767;--metal-dark:#4e4e4e;
+  --orange:#ec9b4b;--orange-dark:#ca5f34;--yellow:#ffdb83;
+  --bg:#060a06;--bg2:#0d120d;--surface:#161e16;--surface2:#1e2a1e;
+  --text:#e8f0e8;--text-dim:#8fa88f;--text-faint:#4a5e4a;
+  --border:#2a3a2a;--border-gold:rgba(195,162,112,0.3);--border-green:rgba(95,180,70,0.25);
+}
+body{background:var(--bg);color:var(--text);font-family:'Rajdhani',sans-serif;font-size:16px;min-height:100vh;overflow-x:hidden}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:var(--green-dark);border-radius:3px}
+body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");opacity:.4;pointer-events:none;z-index:0}
+body::after{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(95,180,70,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(95,180,70,0.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+#root{position:relative;z-index:1}
+
+/* PAGE TRANSITIONS */
+.page-enter{animation:pageIn 0.35s cubic-bezier(.25,.46,.45,.94) both}
+.page-exit{animation:pageOut 0.2s ease both}
+@keyframes pageIn{from{opacity:0;transform:translateY(18px) scale(0.99)}to{opacity:1;transform:none}}
+@keyframes pageOut{from{opacity:1}to{opacity:0;transform:translateY(-8px)}}
+
+/* HEADER */
+.site-header{position:sticky;top:0;z-index:50;background:linear-gradient(180deg,rgba(6,10,6,0.98),rgba(13,18,13,0.95));border-bottom:1px solid var(--border-gold);backdrop-filter:blur(12px)}
+.header-inner{display:flex;align-items:center;justify-content:space-between;padding:0 24px;height:64px;max-width:1600px;margin:0 auto}
+.cia-logo-wrap{display:flex;align-items:center;gap:10px;cursor:pointer}
+.cia-logo-img{height:42px;width:auto;filter:drop-shadow(0 0 8px rgba(195,162,112,0.5))}
+.cia-logo-text{font-family:'Orbitron',sans-serif;font-weight:900;font-size:20px;letter-spacing:3px;background:linear-gradient(135deg,#f9ecd2,#d7c69d,#c3a270,#a68961,#d7c69d);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.nav-pills{display:flex;gap:3px;align-items:center}
+.nav-pill{font-family:'Rajdhani',sans-serif;font-weight:600;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;padding:6px 12px;border-radius:4px;cursor:pointer;border:1px solid transparent;transition:all 0.2s;color:var(--text-dim);background:transparent}
+.nav-pill:hover{color:var(--gold-mid);border-color:var(--border-gold);background:rgba(195,162,112,0.06)}
+.nav-pill.active{color:var(--green-bright);border-color:var(--border-green);background:rgba(95,180,70,0.08)}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-family:'Rajdhani',sans-serif;font-weight:700;font-size:13px;letter-spacing:1.5px;text-transform:uppercase;padding:9px 20px;border-radius:4px;cursor:pointer;border:1px solid;transition:all 0.2s;position:relative;overflow:hidden}
+.btn::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,0.07),transparent);pointer-events:none}
+.btn-green{background:linear-gradient(135deg,#396c34,#5fb446);border-color:#5fb446;color:#fff}
+.btn-green:hover{background:linear-gradient(135deg,#518d4b,#6dc855);box-shadow:0 0 18px rgba(95,180,70,0.4)}
+.btn-gold{background:linear-gradient(135deg,#85613e,#c3a270);border-color:#d7c69d;color:#fff}
+.btn-gold:hover{background:linear-gradient(135deg,#a68961,#d7c69d);box-shadow:0 0 18px rgba(195,162,112,0.4)}
+.btn-ghost{background:transparent;border-color:var(--border);color:var(--text-dim)}
+.btn-ghost:hover{border-color:var(--metal);color:var(--text)}
+.btn-danger{background:rgba(202,95,52,0.12);border-color:#ca5f34;color:#ec9b4b}
+.btn-danger:hover{background:rgba(202,95,52,0.25)}
+.btn-sm{padding:5px 12px;font-size:11px}
+.btn-lg{padding:13px 30px;font-size:15px}
+.btn-xl{padding:16px 36px;font-size:16px}
+.w-full{width:100%}
+
+/* CARDS */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:8px;position:relative;overflow:hidden}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--border-gold),transparent)}
+.card-gold{border-color:var(--border-gold)}
+.card-green{border-color:var(--border-green)}
+
+/* FORMS */
+.field{margin-bottom:20px}
+.label{display:block;font-family:'Rajdhani',sans-serif;font-weight:600;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--text-dim);margin-bottom:8px}
+.input,.select{width:100%;background:var(--bg2);border:1px solid var(--border);border-radius:4px;color:var(--text);font-family:'Rajdhani',sans-serif;font-size:15px;font-weight:500;padding:10px 14px;transition:border-color 0.2s,box-shadow 0.2s;outline:none}
+.input:focus,.select:focus{border-color:var(--green-bright);box-shadow:0 0 0 2px rgba(95,180,70,0.15)}
+.select{cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%235fb446' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
+.input::placeholder{color:var(--text-faint)}
+option{background:var(--surface)}
+
+/* BADGE */
+.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase}
+.badge-green{background:rgba(95,180,70,0.15);color:var(--green-bright);border:1px solid rgba(95,180,70,0.3)}
+.badge-gold{background:rgba(195,162,112,0.15);color:var(--gold);border:1px solid rgba(195,162,112,0.3)}
+.badge-orange{background:rgba(236,155,75,0.15);color:var(--orange);border:1px solid rgba(236,155,75,0.3)}
+.badge-metal{background:rgba(159,159,159,0.1);color:var(--metal);border:1px solid rgba(159,159,159,0.2)}
+
+/* LAYOUT */
+.container{max-width:1200px;margin:0 auto;padding:0 24px}
+.grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.grid-auto{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.section-title{font-family:'Orbitron',sans-serif;font-weight:700;font-size:10px;letter-spacing:4px;text-transform:uppercase;color:var(--green-bright);margin-bottom:20px;display:flex;align-items:center;gap:12px}
+.section-title::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--border-green),transparent)}
+.page-title{font-family:'Orbitron',sans-serif;font-weight:900;font-size:28px;background:linear-gradient(135deg,var(--gold-light),var(--gold-mid));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1.2;margin-bottom:6px}
+.divider{height:1px;background:linear-gradient(90deg,transparent,var(--border),transparent);margin:24px 0}
+.mt-2{margin-top:8px}.mt-4{margin-top:16px}.mt-6{margin-top:24px}.mb-4{margin-bottom:16px}.p-4{padding:16px}.p-6{padding:24px}
+.text-dim{color:var(--text-dim)}.text-sm{font-size:13px}.text-xs{font-size:11px}.text-green{color:var(--green-bright)}.text-gold{color:var(--gold)}
+
+/* FILTER CHIP */
+.filter-chip{padding:5px 13px;border-radius:999px;font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;cursor:pointer;transition:all 0.2s;border:1px solid var(--border);color:var(--text-dim);background:transparent}
+.filter-chip:hover{border-color:var(--metal);color:var(--text)}
+.filter-chip.active{border-color:var(--green-bright);color:var(--green-bright);background:rgba(95,180,70,0.08)}
+.filter-bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+
+/* SPORT CARD */
+.sport-card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:18px;cursor:pointer;transition:all 0.22s;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.sport-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--green-bright),transparent);opacity:0;transition:opacity 0.2s}
+.sport-card:hover{border-color:var(--green-bright);background:var(--surface2);transform:translateY(-2px)}
+.sport-card:hover::before{opacity:1}
+.sport-card.active{border-color:var(--green-bright);background:rgba(95,180,70,0.1)}
+.sport-card.active::before{opacity:1}
+.sport-card-name{font-family:'Rajdhani',sans-serif;font-weight:700;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--text-dim)}
+
+/* TEAM CARD */
+.team-card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:18px;display:flex;gap:14px;align-items:flex-start;transition:border-color 0.2s;position:relative;overflow:hidden}
+.team-card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(195,162,112,0.4),transparent)}
+.team-card:hover{border-color:var(--border-gold)}
+.team-logo{width:52px;height:52px;border-radius:50%;border:2px solid var(--border-gold);background:var(--bg2);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;overflow:hidden}
+.team-logo img{width:100%;height:100%;object-fit:cover}
+
+/* LOGO UPLOAD */
+.logo-upload-area{width:100%;border:2px dashed var(--border);border-radius:8px;padding:28px;text-align:center;cursor:pointer;transition:all 0.2s;display:flex;flex-direction:column;align-items:center;gap:10px}
+.logo-upload-area:hover{border-color:var(--green-bright);background:rgba(95,180,70,0.03)}
+.logo-preview{width:72px;height:72px;border-radius:50%;border:2px solid var(--gold-mid);object-fit:cover}
+
+/* NUMBER INPUT */
+.number-input{display:flex;align-items:center;border:1px solid var(--border);border-radius:4px;overflow:hidden;width:fit-content}
+.number-btn{width:34px;height:34px;background:var(--bg2);border:none;color:var(--text-dim);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.2s}
+.number-btn:hover{background:var(--surface2);color:var(--green-bright)}
+.number-val{width:48px;text-align:center;background:var(--surface);border:none;border-left:1px solid var(--border);border-right:1px solid var(--border);color:var(--text);font-family:'Share Tech Mono',monospace;font-size:15px;padding:5px;outline:none}
+
+/* CAT TAGS */
+.cat-tag{font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;padding:3px 10px;border-radius:3px;border:1px solid;cursor:pointer;transition:all 0.15s;user-select:none}
+.cat-tag-m{border-color:rgba(95,180,70,0.4);color:var(--green-light)}
+.cat-tag-m.active{background:rgba(95,180,70,0.2);color:var(--green-bright)}
+.cat-tag-f{border-color:rgba(236,155,75,0.4);color:var(--orange)}
+.cat-tag-f.active{background:rgba(236,155,75,0.15);color:var(--orange)}
+
+/* TOAST */
+.toast-container{position:fixed;bottom:24px;right:24px;z-index:999;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.toast{background:var(--surface2);border-radius:6px;padding:12px 18px;font-size:13px;font-weight:600;pointer-events:auto;animation:toastIn 0.3s ease;display:flex;align-items:center;gap:10px;min-width:220px;border-left:3px solid}
+.toast-success{border-color:var(--green-bright);color:var(--green-light)}
+.toast-error{border-color:var(--orange-dark);color:var(--orange)}
+.toast-info{border-color:var(--gold-mid);color:var(--gold)}
+@keyframes toastIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+
+/* LOCK BADGE */
+.lock-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:4px;font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase}
+.lock-open{background:rgba(95,180,70,0.1);color:var(--green-bright);border:1px solid rgba(95,180,70,0.3)}
+.lock-closed{background:rgba(202,95,52,0.1);color:var(--orange);border:1px solid rgba(202,95,52,0.3)}
+
+/* EMPTY STATE */
+.empty-state{text-align:center;padding:60px 20px;color:var(--text-faint)}
+.empty-icon{font-size:44px;margin-bottom:14px;opacity:.5}
+
+/* ═══════════════════════════════════════════════════
+   CIA BRACKET
+═══════════════════════════════════════════════════ */
+.cia-bracket-wrap{overflow-x:auto;overflow-y:visible;padding:0 0 20px}
+.cia-bracket{position:relative;user-select:none}
+
+/* Column header (round name) */
+.br-col-header{position:absolute;background:linear-gradient(135deg,var(--surface2),var(--surface));border:1px solid var(--border);text-align:center;font-family:'Orbitron',sans-serif;font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--metal);display:flex;align-items:center;justify-content:center;border-radius:3px}
+
+/* Quadrant label */
+.br-quad-label{position:absolute;text-align:center;font-family:'Orbitron',sans-serif;font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;background:rgba(57,108,52,0.15);border:1px solid rgba(57,108,52,0.4);border-radius:3px;display:flex;align-items:center;justify-content:center;color:var(--green-light)}
+
+/* Game box */
+.br-game{position:absolute;border-radius:4px;overflow:hidden;background:var(--surface);border:1px solid rgba(95,180,70,0.25);transition:border-color 0.2s}
+.br-game:hover{border-color:rgba(95,180,70,0.6)}
+.br-game-header{background:linear-gradient(135deg,rgba(95,180,70,0.25),rgba(57,108,52,0.3));padding:2px 7px;font-family:'Orbitron',sans-serif;font-size:8px;font-weight:700;letter-spacing:1px;color:var(--green-light);border-bottom:1px solid rgba(95,180,70,0.2);height:20px;display:flex;align-items:center}
+.br-game.final-game .br-game-header{background:linear-gradient(135deg,rgba(195,162,112,0.3),rgba(134,97,62,0.4));color:var(--gold);border-bottom-color:rgba(195,162,112,0.3)}
+.br-game.final-game{border-color:rgba(195,162,112,0.5)}
+
+/* Slot */
+.br-slot{height:34px;display:flex;align-items:center;gap:5px;padding:0 7px;cursor:pointer;transition:background 0.15s;position:relative;border-top:1px solid rgba(95,180,70,0.1)}
+.br-slot:first-of-type{border-top:none}
+.br-slot:hover{background:rgba(95,180,70,0.08)}
+.br-slot.bye{opacity:0.3;cursor:default;pointer-events:none;background:rgba(0,0,0,0.2)}
+.br-slot.filled{background:rgba(95,180,70,0.05)}
+.br-slot-seed{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--gold-dark);background:rgba(134,97,62,0.2);border:1px solid rgba(134,97,62,0.3);border-radius:2px;padding:1px 4px;flex-shrink:0;min-width:20px;text-align:center}
+.br-slot-logo{width:22px;height:22px;border-radius:50%;background:var(--bg2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:10px;flex-shrink:0;overflow:hidden}
+.br-slot-logo img{width:100%;height:100%;object-fit:cover}
+.br-slot-name{flex:1;font-family:'Rajdhani',sans-serif;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
+.br-slot-empty{font-family:'Rajdhani',sans-serif;font-size:11px;color:var(--text-faint);font-style:italic;flex:1}
+.br-slot-pos{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text-faint);flex:1}
+.br-slot-clear{background:none;border:none;cursor:pointer;color:var(--metal-mid);font-size:12px;padding:2px;border-radius:2px;transition:color 0.2s;flex-shrink:0;opacity:0;transition:opacity 0.15s}
+.br-slot:hover .br-slot-clear{opacity:1}
+.br-slot-clear:hover{color:var(--orange)}
+.br-slot-editable{cursor:pointer}
+.br-slot-editable:not(.filled):hover{background:rgba(95,180,70,0.1)}
+.br-slot-add-prompt{flex:1;font-family:'Rajdhani',sans-serif;font-size:11px;color:rgba(95,180,70,0.45);letter-spacing:1px;font-style:italic}
+
+/* TEAM PICKER MODAL */
+.picker-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.88);z-index:500;display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(6px);animation:fadeOverlay .18s ease}
+@keyframes fadeOverlay{from{opacity:0}to{opacity:1}}
+.picker-modal{background:var(--surface);border:1px solid var(--border-gold);border-radius:10px;width:100%;max-width:660px;max-height:82vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 32px 100px rgba(0,0,0,0.9);animation:slideModal .22s cubic-bezier(.25,.46,.45,.94)}
+@keyframes slideModal{from{opacity:0;transform:translateY(20px) scale(0.98)}to{opacity:1;transform:none}}
+.picker-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;background:linear-gradient(135deg,var(--surface2),var(--surface));flex-shrink:0}
+.picker-search-wrap{padding:12px 16px;border-bottom:1px solid var(--border);flex-shrink:0}
+.picker-search{width:100%;background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:10px 14px;color:var(--text);font-family:'Rajdhani',sans-serif;font-size:15px;outline:none}
+.picker-search:focus{border-color:var(--green-bright);box-shadow:0 0 0 2px rgba(95,180,70,0.15)}
+.picker-teams{flex:1;overflow-y:auto;padding:12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.picker-team{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;gap:7px;cursor:pointer;transition:all 0.15s;text-align:center}
+.picker-team:hover:not(.placed){border-color:var(--green-bright);background:rgba(95,180,70,0.08);transform:translateY(-2px);box-shadow:0 4px 16px rgba(95,180,70,0.15)}
+.picker-team.selected{border-color:var(--gold-mid);background:rgba(195,162,112,0.12);box-shadow:0 0 0 2px rgba(195,162,112,0.2)}
+.picker-team.placed{opacity:0.28;cursor:not-allowed;pointer-events:none}
+.picker-team-logo{width:46px;height:46px;border-radius:50%;background:var(--surface);border:2px solid var(--border-gold);display:flex;align-items:center;justify-content:center;font-size:20px;overflow:hidden;flex-shrink:0}
+.picker-team-logo img{width:100%;height:100%;object-fit:cover}
+.picker-team-name{font-family:'Rajdhani',sans-serif;font-weight:700;font-size:12px;color:var(--text);word-break:break-word;line-height:1.2}
+
+/* HERO BG */
+.hero-bg{background:radial-gradient(ellipse 80% 60% at 50% -20%,rgba(57,108,52,0.22) 0%,transparent 70%),radial-gradient(ellipse 50% 40% at 80% 50%,rgba(195,162,112,0.07) 0%,transparent 60%),var(--bg)}
+
+/* ANIMATIONS */
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.au{animation:fadeUp 0.4s ease both}
+.au1{animation:fadeUp 0.4s ease 0.06s both}
+.au2{animation:fadeUp 0.4s ease 0.12s both}
+.au3{animation:fadeUp 0.4s ease 0.18s both}
+.au4{animation:fadeUp 0.4s ease 0.24s both}
+@keyframes shimmer{from{background-position:-200% 0}to{background-position:200% 0}}
+@keyframes glowPulse{0%,100%{box-shadow:0 0 0 0 rgba(95,180,70,0.4)}50%{box-shadow:0 0 0 8px rgba(95,180,70,0)}}
+
+/* SIMULATION */
+.br-slot.sim-winner{background:rgba(95,180,70,0.18);border-left:2px solid var(--green-bright)}
+.br-slot.sim-loser{opacity:0.3;pointer-events:none}
+.br-slot.can-vote{cursor:pointer}
+.br-slot.can-vote:hover{background:rgba(95,180,70,0.12)}
+.sim-win-tag{font-size:8px;color:var(--green-bright);letter-spacing:1.5px;text-transform:uppercase;flex-shrink:0;font-family:'Share Tech Mono',monospace}
+.sim-mode-bar{display:flex;align-items:center;gap:10px;padding:10px 16px;background:rgba(95,180,70,0.06);border:1px solid rgba(95,180,70,0.2);border-radius:6px;margin-bottom:16px}
+
+/* DIVISION CARDS */
+.div-card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:20px 18px;cursor:pointer;transition:all 0.2s;position:relative;overflow:hidden;display:flex;flex-direction:column;gap:8px}
+.div-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--green-bright),transparent);opacity:0;transition:opacity 0.2s}
+.div-card:hover{border-color:var(--green-bright);background:var(--surface2);transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,0.4)}
+.div-card:hover::before{opacity:1}
+.div-card-name{font-family:'Orbitron',sans-serif;font-weight:700;font-size:12px;letter-spacing:1px;color:var(--gold)}
+.div-card-count{font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--text-faint)}
+
+/* SPORT GROUP IN DIVISION DETAIL */
+.sport-group{background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:12px}
+.sport-group-header{background:linear-gradient(135deg,var(--surface2),var(--surface));padding:12px 16px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border)}
+.sport-group-body{padding:12px;display:flex;flex-wrap:wrap;gap:8px}
+.bracket-chip{display:flex;align-items:center;gap:8px;padding:8px 14px;background:var(--bg2);border:1px solid var(--border);border-radius:6px;cursor:pointer;transition:all 0.18s;font-family:'Rajdhani',sans-serif;font-weight:600;font-size:12px}
+.bracket-chip:hover{border-color:var(--gold-mid);background:rgba(195,162,112,0.06);color:var(--gold)}
+.bracket-chip.locked-chip{border-color:rgba(202,95,52,0.3);color:var(--text-dim)}
+
+@media(max-width:768px){
+  .grid-4{grid-template-columns:repeat(2,1fr)}
+  .grid-3{grid-template-columns:repeat(2,1fr)}
+  .grid-2{grid-template-columns:1fr}
+  .header-inner{padding:0 12px}
+  .container{padding:0 12px}
+  .nav-pills .nav-pill{padding:4px 7px;font-size:9px}
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const {useState,useEffect,useRef,useCallback,memo} = React;
+
+/* ── CONSTANTS ─────────────────────────────────────────────────────────── */
+const SPORTS=[
+  {id:'BASQUETE',    name:'Basquete',          icon:'🏀',cats:['Masculino','Feminino']},
+  {id:'VOLEI',       name:'Vôlei',             icon:'🏐',cats:['Masculino','Feminino']},
+  {id:'PETECA',      name:'Peteca',            icon:'🏸',cats:['Masculino','Feminino']},
+  {id:'FUTSAL',      name:'Futsal',            icon:'⚽',cats:['Masculino','Feminino']},
+  {id:'HANDEBOL',    name:'Handebol',          icon:'🤾',cats:['Masculino','Feminino']},
+  {id:'VOLEI_PRAIA', name:'Vôlei de Praia',    icon:'🏖️',cats:['Masculino','Feminino']},
+  {id:'FUTEBOL',     name:'Futebol de Campo',  icon:'🥅',cats:['Masculino']},
+  {id:'FUT7',        name:'Fut7',              icon:'🏟️',cats:['Masculino']},
+];
+
+// Unified divisions — conferences are treated as additional divisions
+const DIVISIONS=[
+  'Primeira Divisão',
+  'Segunda Divisão',
+  'ALLURA','KAZURA','CYBERCITY','ESPETÁCULO','ELDORADO','ATHEMPURA','URAH','RANACH',
+];
+
+function uid(){return Math.random().toString(36).slice(2)+Date.now().toString(36)}
+function getSport(id){return SPORTS.find(s=>s.id===id)}
+
+/* ── LOCAL STORAGE ─────────────────────────────────────────────────────── */
+function useLS(key,init){
+  const[v,sv]=useState(()=>{try{const s=localStorage.getItem(key);return s?JSON.parse(s):init}catch{return init}});
+  useEffect(()=>{try{localStorage.setItem(key,JSON.stringify(v))}catch{}},[key,v]);
+  return[v,sv];
+}
+
+/* ── TOAST ─────────────────────────────────────────────────────────────── */
+function ToastContainer({toasts}){
+  return <div className="toast-container">
+    {toasts.map(t=><div key={t.id} className={`toast toast-${t.type}`}>
+      <span>{t.type==='success'?'✓':t.type==='error'?'✗':'ℹ'}</span>
+      <span>{t.msg}</span>
+    </div>)}
+  </div>
+}
+
+
+
+/* ══════════════════════════════════════════════════════════════════════════
+   CIA BRACKET ENGINE
+   Implements the official CIA 2026 mirrored double-sided bracket format:
+   OITAVAS | QUARTAS | SEMI | FINAL | SEMI | QUARTAS | OITAVAS
+   with 4 quadrants, game numbers and position numbers.
+══════════════════════════════════════════════════════════════════════════ */
+
+// Dimension constants
+const CW=160,CG=20;     // col width, col gap
+const CH=24,QH=22;      // col header height, quadrant label height
+const GH=92;            // game box height (20header+34slot+34slot+4divider)
+const GS=14,GB=48;      // same-quad gap, cross-quad gap
+const COLS=[0,180,360,540,720,900,1080]; // col left x (7 cols for 16-team)
+const BW16=1240, BH16=540;
+
+// Y positions for 16-team bracket
+const OY=[CH+QH, CH+QH+GH+GS, CH+QH+2*(GH+GS)+GB, CH+QH+3*(GH+GS)+GB];
+// = [46, 154, 290, 398] (approximately)
+const OCY=OY.map(y=>y+GH/2);
+const QY=[(OCY[0]+OCY[1])/2-GH/2, (OCY[2]+OCY[3])/2-GH/2];
+const QCY=QY.map(y=>y+GH/2);
+const SEMI_Y=(QCY[0]+QCY[1])/2-GH/2;
+const SEMI_CY=SEMI_Y+GH/2;
+const FINAL_Y=SEMI_Y;
+
+// Games definition for 16-team CIA bracket
+function buildGames16(){
+  return [
+    // id        num  col  y       seeds        quad side
+    {id:'g8',  num:8,  col:0, y:OY[0], seeds:[1,16], quad:1, side:'L'},
+    {id:'g1',  num:1,  col:0, y:OY[1], seeds:[5,12], quad:1, side:'L'},
+    {id:'g2',  num:2,  col:0, y:OY[2], seeds:[4,13], quad:4, side:'L'},
+    {id:'g3',  num:3,  col:0, y:OY[3], seeds:[8,9],  quad:4, side:'L'},
+    {id:'g4',  num:4,  col:6, y:OY[0], seeds:[2,15], quad:2, side:'R'},
+    {id:'g5',  num:5,  col:6, y:OY[1], seeds:[6,11], quad:2, side:'R'},
+    {id:'g6',  num:6,  col:6, y:OY[2], seeds:[3,14], quad:3, side:'R'},
+    {id:'g7',  num:7,  col:6, y:OY[3], seeds:[7,10], quad:3, side:'R'},
+    {id:'g12', num:12, col:1, y:QY[0], from:['g8','g1'],  quad:1, side:'L'},
+    {id:'g9',  num:9,  col:1, y:QY[1], from:['g2','g3'],  quad:4, side:'L'},
+    {id:'g10', num:10, col:5, y:QY[0], from:['g4','g5'],  quad:2, side:'R'},
+    {id:'g11', num:11, col:5, y:QY[1], from:['g6','g7'],  quad:3, side:'R'},
+    {id:'gsl', num:14,   col:2, y:SEMI_Y, from:['g12','g9'], side:'L'},
+    {id:'g13', num:13,   col:4, y:SEMI_Y, from:['g10','g11'],side:'R'},
+    {id:'g14', num:15,   col:3, y:FINAL_Y, from:['gsl','g13'], isFinal:true},
+  ];
+}
+
+// Games for 8-team bracket (5 columns: QUARTAS|SEMI|FINAL|SEMI|QUARTAS)
+const COLS8=[0,180,360,540,720];
+const OY8=[CH+QH, CH+QH+GH+GB];
+const OCY8=OY8.map(y=>y+GH/2);
+const SEMI_Y8=(OCY8[0]+OCY8[1])/2-GH/2;
+const BW8=900, BH8=320;
+function buildGames8(){
+  return [
+    {id:'g4',num:4,col:0,y:OY8[0],seeds:[1,8],quad:1,side:'L'},
+    {id:'g2',num:2,col:0,y:OY8[1],seeds:[4,5],quad:4,side:'L'},
+    {id:'g3',num:3,col:4,y:OY8[0],seeds:[2,7],quad:2,side:'R'},
+    {id:'g1',num:1,col:4,y:OY8[1],seeds:[3,6],quad:3,side:'R'},
+    {id:'gsl',num:5,col:1,y:SEMI_Y8,from:['g4','g2'],side:'L',label:'SEMI'},
+    {id:'g6', num:6,col:3,y:SEMI_Y8,from:['g3','g1'],side:'R'},
+    {id:'g7', num:7,col:2,y:SEMI_Y8,from:['gsl','g6'],isFinal:true},
+  ];
+}
+
+// Games for 4-team bracket (3 columns: SEMI|FINAL|SEMI)
+const COLS4=[0,180,360];
+const SEMI_Y4=CH+QH;
+const BW4=560, BH4=200;
+function buildGames4(){
+  return [
+    {id:'g1',num:1,col:0,y:SEMI_Y4,seeds:[1,4],side:'L'},
+    {id:'g2',num:2,col:2,y:SEMI_Y4,seeds:[2,3],side:'R'},
+    {id:'g3',num:3,col:1,y:SEMI_Y4,from:['g1','g2'],isFinal:true},
+  ];
+}
+
+// Column headers per bracket size
+const HEADERS16=['OITAVAS','QUARTAS','SEMI','FINAL','SEMI','QUARTAS','OITAVAS'];
+const HEADERS8=['QUARTAS','SEMI','FINAL','SEMI','QUARTAS'];
+const HEADERS4=['SEMI','FINAL','SEMI'];
+
+// Quadrant labels for 16-team
+function getQuadrantLabels16(){
+  const leftW=COLS[1]+CW-COLS[0]; // spans col0+col1
+  return [
+    {label:'QUADRANTE 1',x:COLS[0],y:CH,w:leftW,side:'L',quad:1},
+    {label:'QUADRANTE 4',x:COLS[0],y:CH+(GH+GS)*2+GB,w:leftW,side:'L',quad:4},
+    {label:'QUADRANTE 2',x:COLS[5],y:CH,w:leftW,side:'R',quad:2},
+    {label:'QUADRANTE 3',x:COLS[5],y:CH+(GH+GS)*2+GB,w:leftW,side:'R',quad:3},
+  ];
+}
+function getQuadrantLabels8(){
+  const w=CW;
+  return [
+    {label:'QUAD 1',x:COLS8[0],y:CH,w,side:'L',quad:1},
+    {label:'QUAD 4',x:COLS8[0],y:CH+GH+GB,w,side:'L',quad:4},
+    {label:'QUAD 2',x:COLS8[4],y:CH,w,side:'R',quad:2},
+    {label:'QUAD 3',x:COLS8[4],y:CH+GH+GB,w,side:'R',quad:3},
+  ];
+}
+
+// Compute SVG connector paths for a set of games
+function buildConnectors(games,colsArr){
+  const byId={};
+  games.forEach(g=>byId[g.id]=g);
+  function gameX(g){return colsArr[g.col]}
+  function gameCY(g){return g.y+GH/2}
+
+  const lines=[];
+  games.forEach(g=>{
+    if(!g.from)return;
+    const [id1,id2]=g.from;
+    const gA=byId[id1],gB=byId[id2];
+    if(!gA||!gB)return;
+    const cy1=gameCY(gA),cy2=gameCY(gB),cyG=gameCY(g);
+    const isRight=g.side==='R'||(g.isFinal&&id2&&byId[id2]?.side==='R');
+
+    if(g.isFinal){
+      // Connect from left semi and right semi
+      const leftG=byId[id1],rightG=byId[id2];
+      if(leftG){
+        const lx=colsArr[leftG.col]+CW;
+        const fx=colsArr[g.col];
+        const mid=lx+10;
+        lines.push({d:`M${lx},${gameCY(leftG)} H${mid} V${cyG} H${fx}`});
+      }
+      if(rightG){
+        const rx=colsArr[rightG.col];
+        const fx=colsArr[g.col]+CW;
+        const mid=rx-10;
+        lines.push({d:`M${rx},${gameCY(rightG)} H${mid} V${cyG} H${fx}`});
+      }
+      return;
+    }
+
+    if(g.side==='L'){
+      const xA=colsArr[gA.col]+CW;
+      const xB=colsArr[gB.col]+CW;
+      const xG=colsArr[g.col];
+      const mid=xA+10;
+      lines.push({d:`M${xA},${cy1} H${mid} V${cy2} M${xB},${cy2} H${mid} M${mid},${cyG} H${xG}`});
+    } else {
+      // Right side: connectors go right-to-left
+      const xA=colsArr[gA.col];
+      const xB=colsArr[gB.col];
+      const xG=colsArr[g.col]+CW;
+      const mid=xA-10;
+      lines.push({d:`M${xA},${cy1} H${mid} V${cy2} M${xB},${cy2} H${mid} M${mid},${cyG} H${xG}`});
+    }
+  });
+  return lines;
+}
+
+// Compute teams in each slot of a game (for simulation display)
+function computeGameTeams(game,gamesById,seeds,results,teamPool,numTeams){
+  if(game.seeds){
+    return game.seeds.map(seed=>{
+      if(seed>numTeams)return null; // BYE slot
+      const teamId=seeds?.[seed-1];
+      return teamId?(teamPool?.find(t=>t.id===teamId)||null):null;
+    });
+  }
+  return(game.from||[]).map(feederId=>{
+    const feeder=gamesById[feederId];
+    if(!feeder)return null;
+    // BYE auto-advance in round 1
+    if(feeder.seeds){
+      const byeIdx=feeder.seeds.findIndex(s=>s>numTeams);
+      if(byeIdx!==-1){
+        const advSeed=feeder.seeds[byeIdx===0?1:0];
+        const teamId=seeds?.[advSeed-1];
+        return teamId?(teamPool?.find(t=>t.id===teamId)||null):null;
+      }
+    }
+    const winnerId=results?.[feederId];
+    return winnerId?(teamPool?.find(t=>t.id===winnerId)||null):null;
+  });
+}
+
+// Clear results for a game and all downstream games
+function clearDownstream(gameId,games,results){
+  const next={...results};
+  function del(gId){
+    delete next[gId];
+    games.filter(g=>g.from?.includes(gId)).forEach(g=>del(g.id));
+  }
+  del(gameId);
+  return next;
+}
+
+function getBracketGames(numTeams){
+  if(numTeams>=9)return buildGames16();
+  if(numTeams>=5)return buildGames8();
+  return buildGames4();
+}
+
+/* ── BRACKET SLOT COMPONENT ──────────────────────────────────────────── */
+function BracketSlot({seedNum,teamId,teamPool,byeSlot,locked,onClear,onOpenPicker,roundIdx}){
+  const team=teamId&&teamPool?teamPool.find(t=>t.id===teamId):null;
+  const isEditable=roundIdx===0&&!locked;
+
+  if(byeSlot) return <div className="br-slot bye">
+    <span className="br-slot-seed">-</span>
+    <span className="br-slot-empty">BYE</span>
+  </div>
+
+  return <div className={`br-slot${team?' filled':''}${isEditable?' br-slot-editable':''}`}
+    onClick={()=>isEditable&&onOpenPicker&&onOpenPicker(seedNum)}>
+    {seedNum&&<span className="br-slot-seed">P{seedNum}</span>}
+    {team?<>
+      <div className="br-slot-logo">
+        {team.logo?<img src={team.logo} alt={team.name}/>:<span>🏅</span>}
+      </div>
+      <span className="br-slot-name">{team.name}</span>
+      {isEditable&&<button className="br-slot-clear" onClick={e=>{e.stopPropagation();onClear&&onClear(seedNum)}} title="Limpar">✕</button>}
+    </>:<>
+      {isEditable
+        ?<span className="br-slot-add-prompt">+ inserir equipe</span>
+        :<span className={seedNum?'br-slot-pos':'br-slot-empty'}>{seedNum?`Posição ${seedNum}`:'A definir'}</span>
+      }
+    </>}
+  </div>
+}
+
+/* ── TEAM PICKER MODAL ───────────────────────────────────────────────── */
+function TeamPickerModal({seedNum,teams,currentSeeds,onSelect,onClose}){
+  const [search,setSearch]=useState('');
+  const current=currentSeeds?currentSeeds[seedNum-1]:null;
+  const occupied=new Set((currentSeeds||[]).filter((id,i)=>id&&i!==seedNum-1));
+
+  useEffect(()=>{
+    const h=e=>{if(e.key==='Escape')onClose()};
+    document.addEventListener('keydown',h);
+    return()=>document.removeEventListener('keydown',h);
+  },[]);
+
+  const filtered=teams.filter(t=>!search||t.name.toLowerCase().includes(search.toLowerCase()));
+
+  return <div className="picker-overlay" onClick={onClose}>
+    <div className="picker-modal" onClick={e=>e.stopPropagation()}>
+      <div className="picker-header">
+        <div>
+          <div style={{fontFamily:'Share Tech Mono',fontSize:10,color:'var(--green-bright)',letterSpacing:3,textTransform:'uppercase',marginBottom:5}}>◈ Posição {seedNum} — Draw ao vivo</div>
+          <div style={{fontFamily:'Orbitron',fontWeight:700,fontSize:17,color:'var(--gold)'}}>Inserir Equipe</div>
+        </div>
+        <button className="btn btn-ghost btn-sm" onClick={onClose}>✕</button>
+      </div>
+      <div className="picker-search-wrap">
+        <input className="picker-search" autoFocus value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar equipe..."/>
+      </div>
+      {current&&<div style={{padding:'8px 16px',borderBottom:'1px solid var(--border)',display:'flex',alignItems:'center',gap:10,background:'rgba(195,162,112,0.05)',flexShrink:0}}>
+        <span style={{fontSize:11,color:'var(--text-dim)',letterSpacing:1}}>ATUAL:</span>
+        <span style={{fontFamily:'Rajdhani',fontWeight:700,fontSize:13,color:'var(--gold)'}}>{teams.find(t=>t.id===current)?.name||'—'}</span>
+        <button className="btn btn-danger btn-sm" style={{marginLeft:'auto'}} onClick={()=>onSelect(null)}>Remover</button>
+      </div>}
+      <div className="picker-teams">
+        {filtered.length===0&&<div style={{gridColumn:'1/-1',textAlign:'center',padding:'40px 0',color:'var(--text-faint)',fontSize:13}}>Nenhuma equipe encontrada</div>}
+        {filtered.map(t=>{
+          const isPlaced=occupied.has(t.id);
+          const isCurrent=current===t.id;
+          return <div key={t.id} className={`picker-team${isPlaced?' placed':''}${isCurrent?' selected':''}`}
+            onClick={()=>!isPlaced&&onSelect(t.id)}>
+            <div className="picker-team-logo">
+              {t.logo?<img src={t.logo} alt={t.name}/>:<span>🏅</span>}
+            </div>
+            <div className="picker-team-name">{t.name}</div>
+            {isPlaced&&<div style={{fontSize:8,color:'var(--text-faint)',letterSpacing:1,textTransform:'uppercase'}}>Em uso</div>}
+            {isCurrent&&<div style={{fontSize:8,color:'var(--gold)',letterSpacing:1,textTransform:'uppercase'}}>✓ Atual</div>}
+          </div>
+        })}
+      </div>
+    </div>
+  </div>
+}
+
+/* ── GAME BOX ──────────────────────────────────────────────────────────── */
+function GameBox({game,colsArr,numTeams,seeds,results,gamesById,teamPool,locked,onSeedChange,onOpenPicker,onSetResult,simulMode}){
+  const x=colsArr[game.col];
+  const gameLabel=game.isFinal?'🏆 FINAL':game.num?`JOGO ${game.num}`:(game.label||'SEMI');
+  const isFirstRound=!!game.seeds;
+  const winner=results?.[game.id];
+
+  function renderSlots(){
+    if(isFirstRound){
+      if(simulMode){
+        // Simulation mode: first-round slots are votable
+        return game.seeds.map((seed,si)=>{
+          const isBye=seed>numTeams;
+          const teamId=!isBye&&seeds?seeds[seed-1]:null;
+          const team=teamId&&teamPool?teamPool.find(t=>t.id===teamId):null;
+          if(isBye)return <div key={si} className="br-slot bye-slot"><span className="br-slot-empty">BYE</span></div>;
+          const isWin=winner&&team&&winner===team.id;
+          const isLose=winner&&team&&winner!==team.id;
+          const canVote=team&&!winner&&!locked;
+          return <div key={si}
+            className={`br-slot${team?' filled':''}${isWin?' sim-winner':''}${isLose?' sim-loser':''}${canVote?' can-vote':''}`}
+            onClick={()=>canVote&&onSetResult&&onSetResult(game.id,team.id)}>
+            {team?<>
+              <div className="br-slot-logo">{team.logo?<img src={team.logo} alt={team.name}/>:<span>🏅</span>}</div>
+              <span className="br-slot-name">{team.name}</span>
+              {isWin&&<span className="sim-win-tag">▶</span>}
+              {isWin&&!locked&&<button className="br-slot-clear" onClick={e=>{e.stopPropagation();onSetResult&&onSetResult(game.id,null)}} title="Desfazer">✕</button>}
+            </>:<span className="br-slot-empty">Vazio</span>}
+          </div>;
+        });
+      }
+      // Normal mode: render BracketSlot with picker
+      return game.seeds.map((seed,si)=>{
+        const isBye=seed>numTeams;
+        const teamId=!isBye&&seeds?seeds[seed-1]:null;
+        return <BracketSlot key={si}
+          seedNum={isBye?null:seed}
+          teamId={isBye?null:teamId}
+          teamPool={!isBye?teamPool:null}
+          byeSlot={isBye}
+          locked={locked}
+          roundIdx={0}
+          onClear={seed=>onSeedChange&&onSeedChange(seed,null)}
+          onOpenPicker={onOpenPicker}
+        />
+      });
+    }
+    // Later rounds — simulation mode
+    const [teamA,teamB]=gamesById?computeGameTeams(game,gamesById,seeds,results,teamPool,numTeams):[null,null];
+    return[teamA,teamB].map((team,si)=>{
+      const isWin=winner&&team&&winner===team.id;
+      const isLose=winner&&team&&winner!==team.id;
+      const canVote=simulMode&&team&&!winner&&!locked;
+      return <div key={si}
+        className={`br-slot${team?' filled':''}${isWin?' sim-winner':''}${isLose?' sim-loser':''}${canVote?' can-vote':''}`}
+        onClick={()=>canVote&&onSetResult&&onSetResult(game.id,team.id)}>
+        {team?<>
+          <div className="br-slot-logo">{team.logo?<img src={team.logo} alt={team.name}/>:<span>🏅</span>}</div>
+          <span className="br-slot-name">{team.name}</span>
+          {isWin&&<span className="sim-win-tag">▶</span>}
+          {isWin&&!locked&&<button className="br-slot-clear" onClick={e=>{e.stopPropagation();onSetResult&&onSetResult(game.id,null)}} title="Desfazer">✕</button>}
+        </>:<span className="br-slot-empty">A definir</span>}
+      </div>
+    });
+  }
+
+  return <div className={`br-game${game.isFinal?' final-game':''}`}
+    style={{position:'absolute',left:x,top:game.y,width:CW,zIndex:2}}>
+    <div className="br-game-header">{gameLabel}</div>
+    {renderSlots()}
+    <div style={{height:4,background:'linear-gradient(90deg,transparent,rgba(95,180,70,0.15),transparent)'}}/>
+  </div>
+}
+
+/* ── CIA BRACKET COMPONENT ──────────────────────────────────────────────── */
+function CIABracket({numTeams,seeds,results,teamPool,locked,onSeedChange,onOpenPicker,onSetResult,simulMode}){
+  let games,colsArr,BW,BH,headers,quadLabels;
+  if(numTeams>=9){
+    games=buildGames16(); colsArr=COLS; BW=BW16; BH=BH16;
+    headers=HEADERS16; quadLabels=getQuadrantLabels16();
+  } else if(numTeams>=5){
+    games=buildGames8(); colsArr=COLS8; BW=BW8; BH=BH8;
+    headers=HEADERS8; quadLabels=getQuadrantLabels8();
+  } else {
+    games=buildGames4(); colsArr=COLS4; BW=BW4; BH=BH4;
+    headers=HEADERS4; quadLabels=[];
+  }
+  const connectors=buildConnectors(games,colsArr);
+  const gamesById={};
+  games.forEach(g=>gamesById[g.id]=g);
+
+  return <div className="cia-bracket-wrap" id="cia-bracket-export">
+    <div className="cia-bracket" style={{width:BW,height:BH}}>
+      {/* SVG connectors */}
+      <svg style={{position:'absolute',inset:0,width:BW,height:BH,overflow:'visible',pointerEvents:'none',zIndex:1}}>
+        {connectors.map((l,i)=><path key={i} d={l.d} fill="none" stroke="rgba(95,180,70,0.35)" strokeWidth="1.5" strokeLinejoin="round"/>)}
+      </svg>
+
+      {/* Column headers */}
+      {headers.map((h,i)=>{
+        const x=colsArr[i];
+        return <div key={i} className="br-col-header" style={{left:x,top:0,width:CW,height:CH}}>
+          {h}
+        </div>
+      })}
+
+      {/* Quadrant labels */}
+      {quadLabels.map((q,i)=><div key={i} className="br-quad-label"
+        style={{left:q.x,top:q.y,width:q.w,height:QH}}>
+        {q.label}
+      </div>)}
+
+      {/* Game boxes */}
+      {games.map(g=><GameBox key={g.id}
+        game={g} colsArr={colsArr} numTeams={numTeams}
+        seeds={seeds} results={results} gamesById={gamesById}
+        teamPool={teamPool} locked={locked}
+        onSeedChange={onSeedChange} onOpenPicker={onOpenPicker}
+        onSetResult={onSetResult} simulMode={simulMode}
+      />)}
+    </div>
+  </div>
+}
+
+/* ── HOME PAGE ───────────────────────────────────────────────────────────── */
+function HomePage({setPage}){
+  const [divF,setDivF]=useState(null);
+  return <div className="page hero-bg page-enter" style={{minHeight:'100vh'}}>
+    {/* decorative gyroscope */}
+    <div style={{position:'absolute',top:80,right:-60,opacity:.05,pointerEvents:'none'}}>
+      <svg width={500} height={500} viewBox="0 0 344 429">
+        <circle cx="172" cy="214" r="160" fill="none" stroke="#62a172" strokeWidth="1.5"/>
+        <circle cx="172" cy="214" r="110" fill="none" stroke="#62a172" strokeWidth="1"/>
+        <circle cx="172" cy="214" r="60" fill="none" stroke="#62a172" strokeWidth=".8"/>
+        <ellipse cx="172" cy="214" rx="160" ry="50" fill="none" stroke="#62a172" strokeWidth="1.2"/>
+        <ellipse cx="172" cy="214" rx="50" ry="160" fill="none" stroke="#62a172" strokeWidth="1.2"/>
+        <line x1="12" y1="214" x2="332" y2="214" stroke="#62a172" strokeWidth=".8"/>
+        <line x1="172" y1="54" x2="172" y2="374" stroke="#62a172" strokeWidth=".8"/>
+      </svg>
+    </div>
+
+    <div className="container" style={{paddingTop:56,paddingBottom:40}}>
+      <div style={{display:'flex',gap:60,alignItems:'center',marginBottom:52}}>
+        <div style={{flex:1}}>
+          <div className="au" style={{fontFamily:'Share Tech Mono',fontSize:11,letterSpacing:4,color:'var(--green-bright)',marginBottom:14,textTransform:'uppercase'}}>◈ Sistema Esportivo Oficial</div>
+          <div className="au1" style={{display:'flex',alignItems:'center',gap:20,marginBottom:12}}>
+            <img src="../SVG/LOGO CIA26.svg" style={{height:90,filter:'drop-shadow(0 0 16px rgba(195,162,112,0.5))'}} alt="" onError={e=>e.target.style.display='none'}/>
+            <h1 style={{fontFamily:'Orbitron',fontWeight:900,fontSize:64,background:'linear-gradient(135deg,#f9ecd2,#d7c69d,#c3a270)',WebkitBackgroundClip:'text',WebkitTextFillColor:'transparent',backgroundClip:'text',lineHeight:1}}>CIA 2026</h1>
+          </div>
+          <p className="au2" style={{color:'var(--text-dim)',fontSize:16,lineHeight:1.6,marginBottom:32}}>Plataforma oficial de cadastro de equipes e formação de chaves esportivas da Competição Interacadêmica Anual.</p>
+          <div className="au3" style={{display:'flex',gap:12,flexWrap:'wrap'}}>
+            <button className="btn btn-gold btn-xl" onClick={()=>setPage('teams-new')}>+ Cadastrar Equipe</button>
+            <button className="btn btn-green btn-xl" onClick={()=>setPage('brackets-new')}>⚡ Nova Chave</button>
+          </div>
+        </div>
+        <div style={{flexShrink:0,opacity:.7}}>
+          <img src="../SVG/TORRE.svg" style={{height:220,filter:'drop-shadow(0 0 24px rgba(95,180,70,0.2))'}} alt="" onError={e=>e.target.style.display='none'}/>
+        </div>
+      </div>
+
+      {/* Quick nav cards */}
+      <div className="grid-4 mb-4" style={{marginBottom:32}}>
+        {[
+          {icon:'👥',label:'Equipes Cadastradas',sub:'Gerenciar',page:'teams',color:'var(--gold)'},
+          {icon:'🏆',label:'Formação de Chaves',sub:'Brackets visuais',page:'brackets',color:'var(--green-bright)'},
+          {icon:'📋',label:'Cadastro de Chaves',sub:'Nova competição',page:'brackets-new',color:'var(--orange)'},
+          {icon:'⚙',label:'Cadastrar Equipe',sub:'Adicionar equipe',page:'teams-new',color:'var(--metal)'},
+        ].map((item,i)=>(
+          <div key={i} className={`card card-gold p-4 au${i} `} style={{cursor:'pointer',animationDelay:`${i*0.07}s`}} onClick={()=>setPage(item.page)}>
+            <div style={{fontSize:26,marginBottom:8}}>{item.icon}</div>
+            <div style={{fontFamily:'Orbitron',fontWeight:700,fontSize:11,color:item.color,letterSpacing:1,marginBottom:4}}>{item.label}</div>
+            <div style={{fontSize:11,color:'var(--text-faint)'}}>{item.sub}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Filter */}
+      <div className="card p-4" style={{marginBottom:24}}>
+        <div className="label" style={{marginBottom:10}}>Divisão / Liga</div>
+        <div className="filter-bar">
+          {DIVISIONS.map(d=><button key={d} className={`filter-chip${divF===d?' active':''}`} onClick={()=>setDivF(divF===d?null:d)} style={{fontSize:10}}>{d}</button>)}
+        </div>
+      </div>
+
+      {/* Sports */}
+      <div className="section-title">Modalidades</div>
+      <div className="grid-auto">
+        {SPORTS.map((s,i)=>(
+          <div key={s.id} className="sport-card au" style={{animationDelay:`${i*0.04}s`}}>
+            <div style={{fontSize:28}}>{s.icon}</div>
+            <div className="sport-card-name">{s.name}</div>
+            <div style={{display:'flex',gap:4,flexWrap:'wrap',justifyContent:'center'}}>
+              {s.cats.map(c=><span key={c} className={`badge ${c==='Masculino'?'badge-green':'badge-orange'}`} style={{fontSize:8}}>{c.slice(0,3)}</span>)}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </div>
+}
+
+/* ── TEAM FORM PAGE ──────────────────────────────────────────────────────── */
+function TeamFormPage({teams,setTeams,addToast,editTeamId,setPage}){
+  const editTeam=editTeamId?teams.find(t=>t.id===editTeamId):null;
+  const [name,setName]=useState(editTeam?.name||'');
+  const [logo,setLogo]=useState(editTeam?.logo||null);
+  const [division,setDivision]=useState(editTeam?.division||'');
+  // sports: [{sportId, categories: ['Masculino','Feminino']}]
+  const [sports,setSports]=useState(editTeam?.sports||[]);
+  const fileRef=useRef();
+
+  function toggleSport(sportId){
+    setSports(prev=>{
+      const exists=prev.find(s=>s.sportId===sportId);
+      if(exists)return prev.filter(s=>s.sportId!==sportId);
+      const sp=getSport(sportId);
+      return [...prev,{sportId,categories:[sp.cats[0]]}];
+    });
+  }
+
+  function toggleCat(sportId,cat){
+    setSports(prev=>prev.map(s=>{
+      if(s.sportId!==sportId)return s;
+      const sp=getSport(sportId);
+      // If sport only has one category, don't allow deselect
+      if(sp.cats.length===1)return s;
+      const has=s.categories.includes(cat);
+      if(has&&s.categories.length===1)return s; // keep at least one
+      const cats=has?s.categories.filter(c=>c!==cat):[...s.categories,cat];
+      return{...s,categories:cats};
+    }));
+  }
+
+  function handleLogo(e){
+    const f=e.target.files[0];if(!f)return;
+    const r=new FileReader();r.onload=ev=>setLogo(ev.target.result);r.readAsDataURL(f);
+  }
+
+  function handleSubmit(e){
+    e.preventDefault();
+    if(!name.trim()){addToast('Informe o nome da equipe','error');return}
+    if(!division){addToast('Selecione a divisão','error');return}
+    if(sports.length===0){addToast('Selecione ao menos uma modalidade','error');return}
+    const team={id:editTeam?.id||uid(),name:name.trim(),logo,division,sports,updatedAt:new Date().toISOString()};
+    if(editTeam)setTeams(prev=>prev.map(t=>t.id===editTeam.id?team:t));
+    else setTeams(prev=>[...prev,team]);
+    addToast(editTeam?'Equipe atualizada!':'Equipe cadastrada!','success');
+    setPage('teams');
+  }
+
+  return <div className="page page-enter">
+    <div className="container" style={{paddingTop:36}}>
+      <div style={{maxWidth:700}}>
+        <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:28}}>
+          <div>
+            <div className="section-title">{editTeam?'Editar':'Cadastrar'} Equipe</div>
+            <h2 className="page-title">{editTeam?editTeam.name:'Nova Equipe'}</h2>
+          </div>
+          <button className="btn btn-ghost btn-sm" onClick={()=>setPage('teams')}>← Voltar</button>
+        </div>
+
+        <form onSubmit={handleSubmit}>
+          {/* Logo upload */}
+          <div className="field">
+            <label className="label">Logo da Equipe</label>
+            <div className="logo-upload-area" onClick={()=>fileRef.current.click()}>
+              {logo?<img src={logo} className="logo-preview" alt="logo"/>:<div style={{fontSize:36,opacity:.4}}>🏅</div>}
+              <div style={{fontSize:12,color:'var(--text-dim)'}}>{logo?'Clique para trocar':'Upload de logo (PNG, JPG)'}</div>
+              {logo&&<button type="button" className="btn btn-ghost btn-sm" onClick={e=>{e.stopPropagation();setLogo(null)}}>Remover</button>}
+            </div>
+            <input ref={fileRef} type="file" accept="image/*" style={{display:'none'}} onChange={handleLogo}/>
+          </div>
+
+          <div className="field">
+            <label className="label">Nome da Equipe</label>
+            <input className="input" value={name} onChange={e=>setName(e.target.value)} placeholder="Ex: Furacão Verde"/>
+          </div>
+
+          <div className="field">
+            <label className="label">Divisão / Liga</label>
+            <select className="select" value={division} onChange={e=>setDivision(e.target.value)}>
+              <option value="">Selecione a divisão ou conferência...</option>
+              <optgroup label="Divisões">
+                <option value="Primeira Divisão">Primeira Divisão</option>
+                <option value="Segunda Divisão">Segunda Divisão</option>
+              </optgroup>
+              <optgroup label="Conferências">
+                {DIVISIONS.slice(2).map(c=><option key={c} value={c}>{c}</option>)}
+              </optgroup>
+            </select>
+          </div>
+
+          {/* Sports & categories */}
+          <div className="field">
+            <label className="label">Modalidades & Categorias</label>
+            <div style={{display:'grid',gap:8}}>
+              {SPORTS.map(sp=>{
+                const sel=sports.find(s=>s.sportId===sp.id);
+                return <div key={sp.id} className={`card p-4${sel?' card-green':''}`}>
+                  <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',cursor:'pointer'}} onClick={()=>toggleSport(sp.id)}>
+                    <div style={{display:'flex',alignItems:'center',gap:12}}>
+                      <div style={{width:34,height:34,borderRadius:8,background:'var(--bg2)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:18}}>{sp.icon}</div>
+                      <div>
+                        <div style={{fontWeight:600,fontSize:14}}>{sp.name}</div>
+                        <div style={{fontSize:10,color:'var(--text-faint)',letterSpacing:1}}>{sp.cats.join(' · ')}</div>
+                      </div>
+                    </div>
+                    <div style={{width:20,height:20,borderRadius:4,border:`1.5px solid ${sel?'var(--green-bright)':'var(--border)'}`,background:sel?'var(--green-bright)':'transparent',display:'flex',alignItems:'center',justifyContent:'center',fontSize:12,color:'#000'}}>
+                      {sel&&'✓'}
+                    </div>
+                  </div>
+                  {sel&&<div style={{display:'flex',gap:6,marginTop:10,flexWrap:'wrap'}} onClick={e=>e.stopPropagation()}>
+                    <span style={{fontSize:11,color:'var(--text-dim)',marginRight:4,alignSelf:'center'}}>Categorias:</span>
+                    {sp.cats.map(c=>{
+                      const isM=c==='Masculino';
+                      const isActive=sel.categories.includes(c);
+                      return <button key={c} type="button"
+                        className={`cat-tag ${isM?'cat-tag-m':'cat-tag-f'}${isActive?' active':''}`}
+                        onClick={()=>toggleCat(sp.id,c)}>
+                        {isActive&&'✓ '}{c}
+                      </button>
+                    })}
+                    {sel.categories.length===2&&<span className="badge badge-green" style={{fontSize:9,alignSelf:'center'}}>Ambas</span>}
+                  </div>}
+                </div>
+              })}
+            </div>
+          </div>
+
+          <div style={{display:'flex',gap:12,marginTop:28}}>
+            <button type="submit" className="btn btn-gold btn-lg">{editTeam?'Salvar':'Cadastrar Equipe'}</button>
+            <button type="button" className="btn btn-ghost btn-lg" onClick={()=>setPage('teams')}>Cancelar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+}
+
+/* ── TEAMS LIST PAGE ─────────────────────────────────────────────────────── */
+function TeamsPage({teams,setTeams,addToast,setPage,setEditTeamId}){
+  const [divF,setDivF]=useState(null);
+  const [sportF,setSportF]=useState(null);
+
+  const filtered=teams.filter(t=>{
+    if(divF&&t.division!==divF)return false;
+    if(sportF&&!t.sports.find(s=>s.sportId===sportF))return false;
+    return true;
+  });
+
+  function deleteTeam(id){
+    if(!confirm('Excluir equipe?'))return;
+    setTeams(prev=>prev.filter(t=>t.id!==id));
+    addToast('Equipe removida','info');
+  }
+
+  return <div className="page page-enter">
+    <div className="container" style={{paddingTop:36}}>
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:28,flexWrap:'wrap',gap:14}}>
+        <div>
+          <div className="section-title">Gerenciar</div>
+          <h2 className="page-title">Equipes Cadastradas</h2>
+          <div className="text-dim text-sm mt-2">{teams.length} equipe{teams.length!==1?'s':''}</div>
+        </div>
+        <button className="btn btn-gold" onClick={()=>setPage('teams-new')}>+ Nova Equipe</button>
+      </div>
+
+      <div className="card p-4" style={{marginBottom:20}}>
+        <div style={{display:'flex',gap:20,flexWrap:'wrap',alignItems:'flex-start'}}>
+          <div>
+            <div className="label" style={{marginBottom:8}}>Divisão / Liga</div>
+            <div className="filter-bar">
+              {DIVISIONS.map(d=><button key={d} className={`filter-chip${divF===d?' active':''}`} onClick={()=>setDivF(divF===d?null:d)} style={{fontSize:9,padding:'4px 9px'}}>{d}</button>)}
+            </div>
+          </div>
+          <div>
+            <div className="label" style={{marginBottom:8}}>Modalidade</div>
+            <div className="filter-bar">
+              {SPORTS.map(s=><button key={s.id} className={`filter-chip${sportF===s.id?' active':''}`} onClick={()=>setSportF(sportF===s.id?null:s.id)} style={{fontSize:12}}>{s.icon}</button>)}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {filtered.length===0?<div className="empty-state">
+        <div className="empty-icon">👥</div>
+        <div style={{fontSize:15,fontWeight:600,color:'var(--text-dim)',marginBottom:6}}>Nenhuma equipe encontrada</div>
+        <button className="btn btn-gold mt-4" onClick={()=>setPage('teams-new')}>Cadastrar Equipe</button>
+      </div>:
+      <div style={{display:'grid',gap:10}}>
+        {filtered.map((t,i)=>(
+          <div key={t.id} className="team-card au" style={{animationDelay:`${i*0.03}s`}}>
+            <div className="team-logo">{t.logo?<img src={t.logo} alt={t.name}/>:<span>🏅</span>}</div>
+            <div style={{flex:1}}>
+              <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:5,flexWrap:'wrap'}}>
+                <span style={{fontFamily:'Orbitron',fontWeight:700,fontSize:14}}>{t.name}</span>
+                <span className="badge badge-gold">{t.division}</span>
+              </div>
+              <div style={{display:'flex',gap:5,flexWrap:'wrap'}}>
+                {t.sports.map(s=>{
+                  const sp=getSport(s.sportId);
+                  return sp?(s.categories||[s.category]).map(c=><span key={c} className={`badge ${c==='Masculino'?'badge-green':'badge-orange'}`} style={{fontSize:9}}>
+                    {sp.icon} {sp.name.slice(0,6)} {c[0]}
+                  </span>):null
+                })}
+              </div>
+            </div>
+            <div style={{display:'flex',gap:6,flexShrink:0}}>
+              <button className="btn btn-ghost btn-sm" onClick={()=>{setEditTeamId(t.id);setPage('teams-edit')}}>✏</button>
+              <button className="btn btn-danger btn-sm" onClick={()=>deleteTeam(t.id)}>✕</button>
+            </div>
+          </div>
+        ))}
+      </div>}
+    </div>
+  </div>
+}
+
+/* ── BRACKET NEW PAGE ────────────────────────────────────────────────────── */
+function BracketNewPage({teams,brackets,setBrackets,addToast,setPage,setActiveBracket,prefillDiv}){
+  const [sport,setSport]=useState('');
+  const [category,setCategory]=useState('');
+  const [division,setDivision]=useState(prefillDiv||'');
+  const [numTeams,setNumTeams]=useState(16);
+  const [fillType,setFillType]=useState('manual');
+
+  const sportObj=getSport(sport);
+  const availCats=sportObj?sportObj.cats:[];
+  function sc(n){return n>=9?16:n>=5?8:4}
+  const byes=sc(numTeams)-numTeams;
+
+  function handleCreate(){
+    if(!sport){addToast('Selecione a modalidade','error');return}
+    if(!category){addToast('Selecione a categoria','error');return}
+    if(!division){addToast('Selecione a divisão','error');return}
+    const eligible=teams.filter(t=>
+      t.division===division&&
+      t.sports.find(s=>s.sportId===sport&&(s.categories||[s.category]).includes(category))
+    );
+    const slots=sc(numTeams);
+    let seeds=Array(slots).fill(null);
+    if(fillType==='auto'&&eligible.length>0){
+      const shuffled=[...eligible].sort(()=>Math.random()-0.5);
+      for(let i=0;i<numTeams&&i<shuffled.length;i++)seeds[i]=shuffled[i].id;
+    }
+    const bracket={id:uid(),name:'Chave A',sport,category,division,numTeams,seeds,results:{},locked:false,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
+    const group={id:uid(),sport,category,division,brackets:[bracket],createdAt:new Date().toISOString()};
+    setBrackets(prev=>[...prev,group]);
+    addToast('Chave criada!','success');
+    setActiveBracket({groupId:group.id,bracketIdx:0});
+    setPage('bracket-view');
+  }
+
+  return <div className="page page-enter">
+    <div className="container" style={{paddingTop:36}}>
+      <div style={{maxWidth:640}}>
+        <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:28}}>
+          <div>
+            <div className="section-title">Configuração</div>
+            <h2 className="page-title">Nova Chave</h2>
+          </div>
+          <button className="btn btn-ghost btn-sm" onClick={()=>setPage(prefillDiv?'division-view':'brackets')}>← Voltar</button>
+        </div>
+
+        <div className="grid-2">
+          <div className="field">
+            <label className="label">Modalidade</label>
+            <select className="select" value={sport} onChange={e=>{setSport(e.target.value);setCategory('')}}>
+              <option value="">Selecione...</option>
+              {SPORTS.map(s=><option key={s.id} value={s.id}>{s.icon} {s.name}</option>)}
+            </select>
+          </div>
+          <div className="field">
+            <label className="label">Categoria</label>
+            <select className="select" value={category} onChange={e=>setCategory(e.target.value)} disabled={!sport}>
+              <option value="">Selecione...</option>
+              {availCats.map(c=><option key={c} value={c}>{c}</option>)}
+            </select>
+          </div>
+        </div>
+
+        <div className="field">
+          <label className="label">Divisão / Liga</label>
+          <select className="select" value={division} onChange={e=>setDivision(e.target.value)}>
+            <option value="">Selecione...</option>
+            <optgroup label="Divisões">
+              <option value="Primeira Divisão">Primeira Divisão</option>
+              <option value="Segunda Divisão">Segunda Divisão</option>
+            </optgroup>
+            <optgroup label="Conferências">
+              {DIVISIONS.slice(2).map(c=><option key={c} value={c}>{c}</option>)}
+            </optgroup>
+          </select>
+        </div>
+
+        <div className="field">
+          <label className="label">Número de Equipes (4–16)</label>
+          <div style={{display:'flex',alignItems:'center',gap:14}}>
+            <div className="number-input">
+              <button className="number-btn" onClick={()=>setNumTeams(Math.max(4,numTeams-1))}>−</button>
+              <input className="number-val" type="number" min={4} max={16} value={numTeams} onChange={e=>setNumTeams(Math.max(4,Math.min(16,+e.target.value||4)))}/>
+              <button className="number-btn" onClick={()=>setNumTeams(Math.min(16,numTeams+1))}>+</button>
+            </div>
+            <div style={{fontSize:12,color:'var(--text-dim)'}}>
+              {numTeams>=9?'OITAVAS':numTeams>=5?'QUARTAS':'SEMI'} → FINAL
+              {byes>0&&<span className="badge badge-orange" style={{fontSize:9,marginLeft:8}}>{byes} BYE{byes>1?'s':''}</span>}
+            </div>
+          </div>
+        </div>
+
+        <div className="field">
+          <label className="label">Preenchimento inicial</label>
+          <div style={{display:'flex',gap:10}}>
+            {[['manual','✋ Manual'],['auto','🎲 Sortear agora']].map(([v,l])=>(
+              <button key={v} type="button" className={`btn ${fillType===v?'btn-green':'btn-ghost'}`} onClick={()=>setFillType(v)}>{l}</button>
+            ))}
+          </div>
+        </div>
+
+        {sport&&category&&division&&(()=>{
+          const el=teams.filter(t=>t.division===division&&t.sports.find(s=>s.sportId===sport&&(s.categories||[s.category]).includes(category)));
+          return <div className="card p-4" style={{marginBottom:20,borderColor:'var(--border-green)'}}>
+            <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:8}}>
+              <span style={{fontFamily:'Orbitron',fontSize:10,color:'var(--green-bright)',letterSpacing:2}}>EQUIPES ELEGÍVEIS</span>
+              <span className="badge badge-green">{el.length}</span>
+            </div>
+            <div style={{display:'flex',flexWrap:'wrap',gap:6}}>
+              {el.length===0?<span style={{fontSize:12,color:'var(--text-faint)'}}>Nenhuma equipe para este recorte.</span>:
+              el.map(t=><span key={t.id} style={{display:'flex',alignItems:'center',gap:5,background:'var(--bg2)',borderRadius:3,padding:'3px 8px',fontSize:11}}>
+                {t.logo&&<img src={t.logo} style={{width:14,height:14,borderRadius:'50%',objectFit:'cover'}}/>}
+                {t.name}
+              </span>)}
+            </div>
+          </div>
+        })()}
+
+        <button className="btn btn-gold btn-lg w-full" onClick={handleCreate}>⚡ Criar Chave</button>
+      </div>
+    </div>
+  </div>
+}
+
+/* ── DIVISIONS PAGE ──────────────────────────────────────────────────────── */
+function DivisionsPage({brackets,setPage,setActiveDiv}){
+  const divGroups=DIVISIONS.map(div=>({
+    div,
+    count:brackets.filter(g=>g.division===div).length
+  }));
+  const withBrackets=divGroups.filter(d=>d.count>0);
+  const empty=divGroups.filter(d=>d.count===0);
+
+  function open(div){setActiveDiv(div);setPage('division-view')}
+
+  return <div className="page page-enter">
+    <div className="container" style={{paddingTop:36}}>
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:28,flexWrap:'wrap',gap:14}}>
+        <div>
+          <div className="section-title">Navegação Rápida</div>
+          <h2 className="page-title">Chaves por Divisão</h2>
+        </div>
+        <button className="btn btn-gold" onClick={()=>setPage('brackets-new')}>+ Nova Chave</button>
+      </div>
+
+      {withBrackets.length>0&&<>
+        <div className="section-title" style={{marginBottom:12}}>Com Chaves</div>
+        <div className="grid-3" style={{marginBottom:28}}>
+          {withBrackets.map((d,i)=>(
+            <div key={d.div} className="div-card au" style={{animationDelay:`${i*0.04}s`}} onClick={()=>open(d.div)}>
+              <div className="div-card-name">{d.div}</div>
+              <div className="div-card-count">{d.count} chave{d.count!==1?'s':''}</div>
+              <div style={{marginTop:4,fontSize:9,color:'var(--green-bright)',letterSpacing:2,textTransform:'uppercase'}}>Ver →</div>
+            </div>
+          ))}
+        </div>
+      </>}
+
+      {empty.length>0&&<>
+        <div className="section-title" style={{marginBottom:12}}>Sem Chaves</div>
+        <div className="grid-3">
+          {empty.map((d,i)=>(
+            <div key={d.div} className="div-card au" style={{animationDelay:`${i*0.03}s`,opacity:.5}} onClick={()=>open(d.div)}>
+              <div className="div-card-name">{d.div}</div>
+              <div className="div-card-count">Nenhuma chave</div>
+            </div>
+          ))}
+        </div>
+      </>}
+
+      {brackets.length===0&&<div className="empty-state">
+        <div className="empty-icon">🏆</div>
+        <div style={{fontSize:15,fontWeight:600,color:'var(--text-dim)',marginBottom:6}}>Nenhuma chave cadastrada ainda</div>
+        <button className="btn btn-gold mt-4" onClick={()=>setPage('brackets-new')}>Criar Primeira Chave</button>
+      </div>}
+    </div>
+  </div>
+}
+
+/* ── DIVISION DETAIL PAGE ────────────────────────────────────────────────── */
+function DivisionDetailPage({brackets,setBrackets,addToast,setPage,activeDiv,setActiveBracket,setPrefillDiv}){
+  const divBrackets=brackets.filter(g=>g.division===activeDiv);
+
+  // Group by sport then category
+  const grouped={};
+  divBrackets.forEach(g=>{
+    const key=g.sport;
+    if(!grouped[key])grouped[key]=[];
+    grouped[key].push(g);
+  });
+
+  function delGroup(id){
+    if(!confirm('Excluir chave?'))return;
+    setBrackets(prev=>prev.filter(g=>g.id!==id));
+    addToast('Chave removida','info');
+  }
+
+  return <div className="page page-enter">
+    <div className="container" style={{paddingTop:36}}>
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:28,flexWrap:'wrap',gap:14}}>
+        <div>
+          <div className="section-title">Divisão / Liga</div>
+          <h2 className="page-title">{activeDiv}</h2>
+          <div className="text-dim text-sm mt-2">{divBrackets.length} chave{divBrackets.length!==1?'s':''} cadastrada{divBrackets.length!==1?'s':''}</div>
+        </div>
+        <div style={{display:'flex',gap:8}}>
+          <button className="btn btn-ghost btn-sm" onClick={()=>setPage('brackets')}>← Todas as Chaves</button>
+          <button className="btn btn-gold" onClick={()=>{setPrefillDiv(activeDiv);setPage('brackets-new')}}>+ Nova Chave</button>
+        </div>
+      </div>
+
+      {divBrackets.length===0?<div className="empty-state">
+        <div className="empty-icon">🏆</div>
+        <div style={{fontSize:15,fontWeight:600,color:'var(--text-dim)',marginBottom:6}}>Sem chaves para esta divisão</div>
+        <button className="btn btn-gold mt-4" onClick={()=>{setPrefillDiv(activeDiv);setPage('brackets-new')}}>Criar Chave</button>
+      </div>:
+      Object.keys(grouped).map(sportId=>{
+        const sp=getSport(sportId);
+        const groups=grouped[sportId];
+        // separate by category
+        const cats=[...new Set(groups.map(g=>g.category))].sort();
+        return <div key={sportId} className="sport-group au" style={{marginBottom:12}}>
+          <div className="sport-group-header">
+            <span style={{fontSize:22}}>{sp?.icon}</span>
+            <span style={{fontFamily:'Orbitron',fontWeight:700,fontSize:13,color:'var(--gold)'}}>{sp?.name}</span>
+            <span className="badge badge-gold" style={{marginLeft:4}}>{groups.reduce((a,g)=>a+g.brackets.length,0)}</span>
+          </div>
+          <div className="sport-group-body">
+            {cats.map(cat=>{
+              const catGroups=groups.filter(g=>g.category===cat);
+              return <div key={cat} style={{width:'100%'}}>
+                <div style={{fontSize:10,fontFamily:'Orbitron',fontWeight:700,letterSpacing:2,color:cat==='Masculino'?'var(--green-bright)':'var(--orange)',marginBottom:6,textTransform:'uppercase'}}>{cat}</div>
+                <div style={{display:'flex',flexWrap:'wrap',gap:6,marginBottom:10}}>
+                  {catGroups.map(g=>g.brackets.map((b,bi)=>(
+                    <div key={b.id} className={`bracket-chip${b.locked?' locked-chip':''}`}
+                      onClick={()=>{setActiveBracket({groupId:g.id,bracketIdx:bi});setPage('bracket-view')}}>
+                      {b.locked&&<span style={{fontSize:10}}>🔒</span>}
+                      <span>🏆 {b.name}</span>
+                      <span className="badge badge-metal" style={{fontSize:8}}>{b.numTeams} eq.</span>
+                      {b.seeds?.some(Boolean)&&<span className="badge badge-green" style={{fontSize:8}}>{b.seeds.filter(Boolean).length}/{b.numTeams}</span>}
+                    </div>
+                  )))}
+                </div>
+              </div>
+            })}
+          </div>
+        </div>
+      })}
+    </div>
+  </div>
+}
+
+/* ── BRACKETS LIST ───────────────────────────────────────────────────────── */
+function BracketsPage({brackets,setBrackets,addToast,setPage,setActiveBracket}){
+  function delGroup(id){
+    if(!confirm('Excluir?'))return;
+    setBrackets(prev=>prev.filter(g=>g.id!==id));
+    addToast('Chave removida','info');
+  }
+  return <div className="page page-enter">
+    <div className="container" style={{paddingTop:36}}>
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:28,flexWrap:'wrap',gap:14}}>
+        <div>
+          <div className="section-title">Competições</div>
+          <h2 className="page-title">Chaves Cadastradas</h2>
+        </div>
+        <button className="btn btn-gold" onClick={()=>setPage('brackets-new')}>+ Nova Chave</button>
+      </div>
+      {brackets.length===0?<div className="empty-state">
+        <div className="empty-icon">🏆</div>
+        <div style={{fontSize:15,fontWeight:600,color:'var(--text-dim)',marginBottom:6}}>Nenhuma chave cadastrada</div>
+        <button className="btn btn-gold mt-4" onClick={()=>setPage('brackets-new')}>Criar Chave</button>
+      </div>:
+      <div style={{display:'grid',gap:14}}>
+        {brackets.map((g,gi)=>{
+          const sp=getSport(g.sport);
+          return <div key={g.id} className="card card-gold p-4 au" style={{animationDelay:`${gi*0.04}s`}}>
+            <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',flexWrap:'wrap',gap:12}}>
+              <div>
+                <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:8,flexWrap:'wrap'}}>
+                  <span style={{fontSize:20}}>{sp?.icon}</span>
+                  <span style={{fontFamily:'Orbitron',fontWeight:700,fontSize:14}}>{sp?.name}</span>
+                  <span className={`badge ${g.category==='Masculino'?'badge-green':'badge-orange'}`}>{g.category}</span>
+                  <span className="badge badge-gold">{g.division}</span>
+                </div>
+                <div style={{display:'flex',gap:7,flexWrap:'wrap'}}>
+                  {g.brackets.map((b,bi)=><button key={b.id} className="btn btn-ghost btn-sm" onClick={()=>{setActiveBracket({groupId:g.id,bracketIdx:bi});setPage('bracket-view')}}>
+                    🏆 {b.name} ({b.numTeams} eq.)
+                  </button>)}
+                </div>
+              </div>
+              <button className="btn btn-danger btn-sm" onClick={()=>delGroup(g.id)}>✕ Excluir</button>
+            </div>
+          </div>
+        })}
+      </div>}
+    </div>
+  </div>
+}
+
+/* ── BRACKET VIEW PAGE ───────────────────────────────────────────────────── */
+function BracketViewPage({teams,brackets,setBrackets,addToast,setPage,activeBracket,activeDiv}){
+  const [curIdx,setCurIdx]=useState(activeBracket?.bracketIdx||0);
+  const [pickerSeed,setPickerSeed]=useState(null);
+  const [simulMode,setSimulMode]=useState(false);
+  if(!activeBracket)return<div className="page"><div className="container" style={{paddingTop:60}}><div className="empty-state"><div className="empty-icon">🏆</div><div style={{fontSize:15,fontWeight:600,color:'var(--text-dim)'}}>Nenhuma chave selecionada</div><button className="btn btn-gold mt-4" onClick={()=>setPage('brackets')}>Ver Chaves</button></div></div></div>
+
+  const group=brackets.find(g=>g.id===activeBracket.groupId);
+  if(!group)return null;
+  const bracket=group.brackets[curIdx];
+  const sp=getSport(group.sport);
+
+  const eligible=teams.filter(t=>
+    t.division===group.division&&
+    t.sports.find(s=>s.sportId===group.sport&&(s.categories||[s.category]).includes(group.category))
+  );
+
+  // Check if all first-round positions filled (enables simulation)
+  const allFilled=bracket.seeds?.slice(0,bracket.numTeams).every(Boolean);
+  const results=bracket.results||{};
+
+  function updateSeed(seedNum,teamId){
+    if(teamId&&bracket.seeds){
+      const dup=bracket.seeds.findIndex(s=>s===teamId);
+      if(dup!==-1&&dup!==seedNum-1){addToast('Equipe já está nesta chave','error');return}
+    }
+    setBrackets(prev=>prev.map(g=>{
+      if(g.id!==group.id)return g;
+      return{...g,brackets:g.brackets.map((b,bi)=>{
+        if(bi!==curIdx)return b;
+        const s=[...b.seeds];s[seedNum-1]=teamId;
+        return{...b,seeds:s,results:{},updatedAt:new Date().toISOString()};
+      })};
+    }));
+  }
+
+  function updateResult(gameId,teamId){
+    const games=getBracketGames(bracket.numTeams);
+    const newResults=teamId?{...results,[gameId]:teamId}:clearDownstream(gameId,games,results);
+    setBrackets(prev=>prev.map(g=>{
+      if(g.id!==group.id)return g;
+      return{...g,brackets:g.brackets.map((b,bi)=>{
+        if(bi!==curIdx)return b;
+        return{...b,results:newResults,updatedAt:new Date().toISOString()};
+      })};
+    }));
+  }
+
+  function doShuffle(){
+    const sc=bracket.seeds?.length||16;
+    const n=bracket.numTeams;
+    const shuffled=[...eligible].sort(()=>Math.random()-0.5);
+    const newSeeds=Array(sc).fill(null);
+    for(let i=0;i<n&&i<shuffled.length;i++)newSeeds[i]=shuffled[i].id;
+    setBrackets(prev=>prev.map(g=>{
+      if(g.id!==group.id)return g;
+      return{...g,brackets:g.brackets.map((b,bi)=>{
+        if(bi!==curIdx)return b;
+        return{...b,seeds:newSeeds,results:{},updatedAt:new Date().toISOString()};
+      })};
+    }));
+    addToast('Sorteio realizado!','success');
+  }
+
+  function toggleLock(){
+    setBrackets(prev=>prev.map(g=>{
+      if(g.id!==group.id)return g;
+      return{...g,brackets:g.brackets.map((b,bi)=>{
+        if(bi!==curIdx)return b;
+        return{...b,locked:!b.locked,updatedAt:new Date().toISOString()};
+      })};
+    }));
+    addToast(bracket.locked?'Chave desbloqueada':'Chave travada!',bracket.locked?'info':'success');
+  }
+
+  async function exportPNG(){
+    const el=document.querySelector('.cia-bracket');
+    if(!el||!window.html2canvas){addToast('Exportação indisponível','error');return}
+    addToast('Gerando imagem...','info');
+    try{
+      const canvas=await html2canvas(el,{backgroundColor:'#060a06',scale:2,logging:false,useCORS:true});
+      const link=document.createElement('a');
+      link.download=`CIA2026_${sp?.name||'chave'}_${group.category}_${bracket.name}.png`.replace(/\s+/g,'_');
+      link.href=canvas.toDataURL('image/png');
+      link.click();
+      addToast('PNG exportado!','success');
+    }catch(e){addToast('Erro ao exportar','error')}
+  }
+
+  const backPage=activeDiv?'division-view':'brackets';
+
+  return <div className="page page-enter" style={{paddingBottom:80}}>
+    {/* sticky header */}
+    <div style={{background:'var(--surface)',borderBottom:'1px solid var(--border-gold)',padding:'14px 0',position:'sticky',top:64,zIndex:40}}>
+      <div className="container">
+        <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:10}}>
+          <div style={{display:'flex',alignItems:'center',gap:14,flexWrap:'wrap'}}>
+            <button className="btn btn-ghost btn-sm" onClick={()=>setPage(backPage)}>← Voltar</button>
+            <span style={{fontSize:20}}>{sp?.icon}</span>
+            <div>
+              <div style={{fontFamily:'Orbitron',fontWeight:700,fontSize:12,color:'var(--gold)'}}>{sp?.name} — {group.category}</div>
+              <div style={{fontSize:10,color:'var(--text-faint)',letterSpacing:1}}>{group.division}</div>
+            </div>
+          </div>
+          <div style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}}>
+            <span className={`lock-badge ${bracket.locked?'lock-closed':'lock-open'}`}>{bracket.locked?'🔒':'🔓'}</span>
+            {!bracket.locked&&!simulMode&&<>
+              <button className="btn btn-ghost btn-sm" onClick={doShuffle}>🎲 Sortear</button>
+            </>}
+            {allFilled&&<button className={`btn ${simulMode?'btn-gold':'btn-ghost'} btn-sm`} onClick={()=>setSimulMode(s=>!s)}>
+              {simulMode?'✏ Editar Posições':'▶ Simular Chave'}
+            </button>}
+            <button className="btn btn-ghost btn-sm" onClick={exportPNG} title="Exportar PNG">📷 PNG</button>
+            <button className={`btn ${bracket.locked?'btn-ghost':'btn-danger'} btn-sm`} onClick={toggleLock}>{bracket.locked?'🔓 Desbloquear':'🔒 Travar'}</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div className="container" style={{paddingTop:24}}>
+      <div style={{display:'flex',alignItems:'center',gap:14,marginBottom:16,flexWrap:'wrap'}}>
+        <div style={{fontFamily:'Orbitron',fontWeight:700,fontSize:20,color:'var(--gold)'}}>{bracket.name}</div>
+        <span className="badge badge-metal">{bracket.numTeams} equipes</span>
+        <span className="badge badge-metal">{bracket.numTeams>=9?'OITAVAS':bracket.numTeams>=5?'QUARTAS':'SEMI'} → FINAL</span>
+      </div>
+
+      {/* Simulation mode bar */}
+      {simulMode&&<div className="sim-mode-bar">
+        <span style={{fontSize:14}}>▶</span>
+        <span style={{fontFamily:'Orbitron',fontWeight:700,fontSize:10,color:'var(--green-bright)',letterSpacing:2}}>MODO SIMULAÇÃO</span>
+        <span style={{fontSize:12,color:'var(--text-dim)',marginLeft:4}}>Clique no vencedor de cada jogo para avançar</span>
+        <button className="btn btn-danger btn-sm" style={{marginLeft:'auto'}} onClick={()=>{
+          setBrackets(prev=>prev.map(g=>g.id!==group.id?g:{...g,brackets:g.brackets.map((b,bi)=>bi!==curIdx?b:{...b,results:{}})}));
+          addToast('Simulação reiniciada','info');
+        }}>↺ Reiniciar</button>
+      </div>}
+
+      {/* THE BRACKET */}
+      <CIABracket
+        numTeams={bracket.numTeams}
+        seeds={bracket.seeds}
+        results={results}
+        teamPool={eligible}
+        locked={bracket.locked}
+        onSeedChange={updateSeed}
+        onOpenPicker={seed=>!bracket.locked&&!simulMode&&setPickerSeed(seed)}
+        onSetResult={updateResult}
+        simulMode={simulMode}
+      />
+    </div>
+
+    {/* TEAM PICKER MODAL */}
+    {pickerSeed&&<TeamPickerModal
+      seedNum={pickerSeed}
+      teams={eligible}
+      currentSeeds={bracket.seeds}
+      onSelect={teamId=>{updateSeed(pickerSeed,teamId);setPickerSeed(null)}}
+      onClose={()=>setPickerSeed(null)}
+    />}
+  </div>
+}
+
+/* ── APP ─────────────────────────────────────────────────────────────────── */
+function App(){
+  const [page,setPage]=useState('home');
+  const [teams,setTeams]=useLS('cia2026_v2_teams',[]);
+  const [brackets,setBrackets]=useLS('cia2026_v2_brackets',[]);
+  const [toasts,setToasts]=useState([]);
+  const [editTeamId,setEditTeamId]=useState(null);
+  const [activeBracket,setActiveBracket]=useState(null);
+  const [activeDiv,setActiveDiv]=useState(null);
+  const [prefillDiv,setPrefillDiv]=useState(null);
+
+  function addToast(msg,type='success'){
+    const id=uid();
+    setToasts(p=>[...p,{id,msg,type}]);
+    setTimeout(()=>setToasts(p=>p.filter(t=>t.id!==id)),3200);
+  }
+
+  const props={teams,setTeams,brackets,setBrackets,addToast,setPage,editTeamId,setEditTeamId,activeBracket,setActiveBracket,activeDiv,setActiveDiv,prefillDiv,setPrefillDiv};
+
+  const navs=[
+    {id:'home',label:'Home'},
+    {id:'teams',label:'Equipes'},
+    {id:'teams-new',label:'+ Equipe'},
+    {id:'brackets',label:'Divisões'},
+    {id:'brackets-new',label:'+ Chave'},
+  ];
+
+  return <>
+    <header className="site-header">
+      <div className="header-inner">
+        <div className="cia-logo-wrap" onClick={()=>setPage('home')}>
+          <img src="../SVG/LOGO CIA26.svg" className="cia-logo-img" alt="CIA 2026" onError={e=>{e.target.style.display='none'}}/>
+          <span className="cia-logo-text">CIA 2026</span>
+        </div>
+        <nav className="nav-pills">
+          {navs.map(n=><button key={n.id} className={`nav-pill${page===n.id||page.startsWith(n.id.replace('brackets','bracket'))?' active':''}`}
+            onClick={()=>{if(n.id==='brackets')setPage('divisions');else setPage(n.id)}}>{n.label}</button>)}
+        </nav>
+      </div>
+    </header>
+    <div key={page}>
+      {page==='home'&&<HomePage {...props}/>}
+      {page==='teams'&&<TeamsPage {...props}/>}
+      {page==='teams-new'&&<TeamFormPage {...props} editTeamId={null}/>}
+      {page==='teams-edit'&&<TeamFormPage {...props}/>}
+      {page==='divisions'&&<DivisionsPage {...props}/>}
+      {page==='division-view'&&<DivisionDetailPage {...props}/>}
+      {page==='brackets'&&<BracketsPage {...props}/>}
+      {page==='brackets-new'&&<BracketNewPage {...props} prefillDiv={prefillDiv}/>}
+      {page==='bracket-view'&&<BracketViewPage {...props}/>}
+    </div>
+    <ToastContainer toasts={toasts}/>
+  </>
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
